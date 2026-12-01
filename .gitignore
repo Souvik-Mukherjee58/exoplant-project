@@ -31,6 +31,7 @@ docker-compose.override.yml
 
 # Model registry (auto-generated, re-buildable)
 backend/artifacts/registry.json
+backend/artifacts/registry.lock
 
 # Change Guard local runs
 .guard/

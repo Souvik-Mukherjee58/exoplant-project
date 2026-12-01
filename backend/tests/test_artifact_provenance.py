@@ -83,11 +83,18 @@ def test_an_older_local_index_does_not_override_the_committed_record(copy):
     assert [v["version"] for v in registry.list_versions()] == [VERSION]
 
 
-def test_a_version_that_only_the_local_index_knows_is_still_found(tmp_path):
+def test_a_version_that_only_the_local_index_knows_is_not_visible(tmp_path):
+    """A version exists only with a valid committed registry_entry.json (docs/adr/0008), never by the index alone."""
     (tmp_path / "registry.json").write_text(
         json.dumps({"versions": {"v0": {"status": "archived"}}, "promotion_history": []}), encoding="utf-8"
     )
-    assert ModelRegistry(artifacts_dir=str(tmp_path)).get_version("v0") == {"status": "archived"}
+    registry = ModelRegistry(artifacts_dir=str(tmp_path))
+    assert registry.get_version("v0") is None
+    assert registry.list_versions() == []
+    (tmp_path / "v0").mkdir()
+    entry = {"version": "v0", "artifacts": {"model": {}, "parquet": {}}}
+    (tmp_path / "v0" / "registry_entry.json").write_text(json.dumps(entry), encoding="utf-8")
+    assert registry.get_version("v0")["status"] == "archived"  # now visible, with the status stored in the index
 
 
 def test_a_changed_byte_with_the_same_size_is_found(script, copy):

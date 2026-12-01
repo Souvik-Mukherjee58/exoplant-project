@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.ml import model_registry
 from app.ml.model_registry import ModelRegistry
 from app.services.query_engine import CatalogQueryEngine
 
@@ -60,10 +61,10 @@ def test_a_failed_registry_save_changes_nothing(registry, monkeypatch):
     reg, artifacts = registry
     before = _saved(artifacts)
 
-    def broken_save() -> None:
+    def broken_save(*_args) -> None:  # the first registry write of a promotion is its intent
         raise OSError("disk full")
 
-    monkeypatch.setattr(reg, "_save_registry", broken_save)
+    monkeypatch.setattr(reg, "_write_registry", broken_save)
     with pytest.raises(OSError):
         reg.promote("v1_test_new", reason="will fail")
     assert _pointer(artifacts) == "v1_test_old"
@@ -76,14 +77,14 @@ def test_a_failed_registry_save_changes_nothing(registry, monkeypatch):
 def test_a_failed_pointer_switch_restores_the_saved_registry(registry, monkeypatch):
     reg, artifacts = registry
     before = _saved(artifacts)
-    real_replace = Path.replace
+    real_replace = model_registry._replace
 
-    def broken_replace(self: Path, target):  # only the pointer switch fails
-        if self.name == "active_version.txt.tmp":
+    def broken_replace(src, dst):  # only the pointer switch fails (the rename does not happen)
+        if Path(dst).name == "active_version.txt":
             raise OSError("rename failed")
-        return real_replace(self, target)
+        return real_replace(src, dst)
 
-    monkeypatch.setattr(Path, "replace", broken_replace)
+    monkeypatch.setattr(model_registry, "_replace", broken_replace)
     with pytest.raises(OSError):
         reg.promote("v1_test_new", reason="will fail")
     monkeypatch.undo()
@@ -107,23 +108,31 @@ def test_rollback_restores_the_previous_version(registry):
     assert _pointer(artifacts) == "v1_test_old"
 
 
-def test_concurrent_promotions_always_leave_a_valid_pointer(registry):
+def test_concurrent_promotions_always_leave_a_valid_pointer(registry, monkeypatch):
     reg, artifacts = registry
-    errors = []
+    errors = []  # an exception in a thread reaches threading.excepthook: collected, asserted empty
+    monkeypatch.setattr(threading, "excepthook", lambda args: errors.append(args.exc_value))
 
-    def promote(version: str) -> None:
-        try:
-            ModelRegistry(artifacts_dir=str(artifacts)).promote(version, reason="race")
-        except OSError as exc:  # a concurrent rename on Windows may refuse; the pointer must stay valid
-            errors.append(exc)
+    def promote(version: str) -> None:  # promotions are serialised: none may fail (CI run 46118088343)
+        ModelRegistry(artifacts_dir=str(artifacts)).promote(version, reason="race")
 
     threads = [threading.Thread(target=promote, args=(v,)) for v in ("v1_test_new", "v1_test_old") * 5]
     for t in threads:
         t.start()
     for t in threads:
         t.join()
+    assert errors == []
     assert _pointer(artifacts) in {"v1_test_old", "v1_test_new"}
     assert json.loads((artifacts / "registry.json").read_text())["versions"]  # still valid JSON
+    saved = _saved(artifacts)
+    production = [v for v in ("v1_test_old", "v1_test_new") if reg.get_version(v)["status"] == "production"]
+    assert production == [_pointer(artifacts)]
+    assert [e["status"] for v, e in saved["versions"].items() if v == _pointer(artifacts)] == ["production"]
+    history = saved["promotion_history"]
+    assert len(history) == 10 and len({h["txn_id"] for h in history}) == 10  # no promotion lost
+    assert history[-1]["to_version"] == _pointer(artifacts)
+    assert saved.get("pending") is None
+    assert not list(artifacts.glob("*.tmp"))
 
 
 def test_the_api_has_no_endpoint_that_changes_the_live_model():
@@ -146,13 +155,10 @@ def test_active_endpoint_reports_the_served_version():
 
 
 def test_active_endpoint_does_not_present_an_unloaded_pointer_as_live(monkeypatch):
-    real_get_version = ModelRegistry.get_version
     served = CatalogQueryEngine.get_instance().active_version
-    monkeypatch.setattr(ModelRegistry, "get_active_version", lambda self: "v1_promoted_not_loaded")
+    # The endpoint reads the pointer and its entry in one snapshot (get_active_entry).
     monkeypatch.setattr(
-        ModelRegistry,
-        "get_version",
-        lambda self, v: {"status": "production"} if v != served else real_get_version(self, v),
+        ModelRegistry, "get_active_entry", lambda self: ("v1_promoted_not_loaded", {"status": "production"})
     )
     body = client.get("/api/v1/models/registry/active").json()
     assert body["active_version"] == "v1_promoted_not_loaded"
