@@ -6,8 +6,13 @@ execute deterministically against known ground truth while the live reference ca
 (backend/data/reference/jwst_transmission_targets.csv) remains in its unreviewed state.
 """
 
+import functools
 import os
+import weakref
 from pathlib import Path
+from typing import Any, Iterator
+
+import pytest
 
 # Configure fixture reference before importing app modules
 _fixture_ref = Path(__file__).resolve().parent / "fixtures" / "fixture_jwst_reference.csv"
@@ -20,3 +25,45 @@ from app.ml import ground_truth  # noqa: E402
 if _fixture_ref.exists():
     settings.JWST_TARGETS_PATH = _fixture_ref
     ground_truth.CONFIRMED_JWST_ATMOSPHERIC_TARGETS = ground_truth.get_verified_jwst_targets()
+
+
+# --- Rate-limit history per test ---------------------------------------------------------------------------
+# All tests share one app, so one RateLimitingMiddleware instance counts the requests of the whole session, all
+# from the client "testclient". A fast run puts more than its 120 requests/minute into one window, and unrelated
+# tests get 429. Every instance is recorded when it is constructed (FastAPI builds the app's middleware lazily on
+# the first request; this conftest is loaded before any request), so no framework internals are read. Before
+# each test only the recorded request history is cleared: the limit, window, exemptions and client-address
+# handling are unchanged, and tests that set their own limit (app.state.rate_limit_per_minute) keep working.
+_RATE_LIMITERS: "weakref.WeakSet[Any]" = weakref.WeakSet()
+
+
+def _record_rate_limiters() -> Any:
+    from app.observability import RateLimitingMiddleware
+
+    original_init = RateLimitingMiddleware.__init__
+
+    @functools.wraps(original_init)
+    def recording_init(self: Any, *args: Any, **kwargs: Any) -> None:
+        original_init(self, *args, **kwargs)
+        _RATE_LIMITERS.add(self)
+
+    RateLimitingMiddleware.__init__ = recording_init
+    return original_init
+
+
+_original_rate_limiter_init = _record_rate_limiters()
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    from app.observability import RateLimitingMiddleware
+
+    RateLimitingMiddleware.__init__ = _original_rate_limiter_init
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limit_history() -> Iterator[None]:
+    """Each test starts with an empty request history in every rate limiter (and nothing else changes)."""
+    for limiter in list(_RATE_LIMITERS):
+        with limiter._lock:
+            limiter._history.clear()
+    yield
