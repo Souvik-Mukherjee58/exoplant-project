@@ -302,3 +302,9 @@ jobs:
 
       - name: Build with Docker Compose
         run: docker compose build
+
+      - name: Registry writes keep the pointer readable by the non-root user (docs/adr/0008)
+        run: |
+          docker run --rm --user exosignal --entrypoint python \
+            -v "$PWD/scripts/check_registry_in_image.py:/tmp/check_registry_in_image.py:ro" \
+            exosignal-backend:0.3.0 /tmp/check_registry_in_image.py

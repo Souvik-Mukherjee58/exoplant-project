@@ -228,6 +228,7 @@ def test_version_names_cannot_leave_the_artifacts_directory(clean_clone, version
 
 
 def test_new_registry_entries_do_not_record_the_host_name(tmp_path):
+    (tmp_path / "v9").mkdir()  # a version is registered into its own artifact directory (docs/adr/0008)
     entry = ModelRegistry(artifacts_dir=str(tmp_path)).register_version("v9", "m", "p", {}, {})
     assert "hostname" not in entry["environment"]
 

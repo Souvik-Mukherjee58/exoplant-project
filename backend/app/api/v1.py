@@ -674,8 +674,8 @@ def list_registered_versions() -> Dict[str, Any]:
     from app.ml.model_registry import ModelRegistry
 
     registry = ModelRegistry()
-    active = registry.get_active_version()
-    versions = registry.list_versions()
+    # One snapshot: active_version and every status in this response come from the same pointer read.
+    active, versions = registry.list_versions_with_active()
     return {"active_version": active, "total_versions": len(versions), "versions": versions}
 
 
@@ -688,10 +688,10 @@ def get_active_model_version() -> Dict[str, Any]:
     from app.ml.model_registry import ModelRegistry
 
     registry = ModelRegistry()
-    active_ver = registry.get_active_version()
+    # One snapshot: the version and its entry (with its status) come from the same pointer read.
+    active_ver, entry = registry.get_active_entry()
     if not active_ver:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No active model version set in registry.")
-    entry = registry.get_version(active_ver)
     if not entry:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

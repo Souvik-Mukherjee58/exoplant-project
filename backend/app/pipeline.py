@@ -286,9 +286,8 @@ def build_artifacts(
     with open(artifacts_dir / "ltr_feature_importance_b.json", "w") as f:
         json.dump(ltr_model_b.feature_importances, f, indent=2)
 
-    # Update active pointer
-    with open(artifacts_dir / "active_version.txt", "w") as f:
-        f.write(version)
+    # The active pointer is changed only by the registry's promotion below (atomic, recorded, recoverable):
+    # if registration or promotion fails, the previous version stays active (docs/adr/0008).
 
     # 10. Auto-register in Model Registry
     print("\n[Registry] Registering artifact version in model registry...")
@@ -343,7 +342,9 @@ def build_artifacts(
     print("\nBuild complete!")
     print(f"Artifact Version: {version}")
     print(f"Planets in Parquet: {len(scored_df)}")
-    print(f"Active version pointer set in {artifacts_dir / 'active_version.txt'}")
+    pointer = artifacts_dir / "active_version.txt"
+    active = pointer.read_text(encoding="utf-8").strip() if pointer.exists() else None
+    print(f"Active version ({pointer}): {active}")
     return version_dir
 
 
