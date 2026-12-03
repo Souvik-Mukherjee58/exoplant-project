@@ -15,6 +15,7 @@ from api_snapshot import (
     GOLDEN_FIXTURE,
     OPENAPI_FIXTURE,
     ROUTES_FIXTURE,
+    differences,
     golden_responses,
     surface_in_fresh_interpreter,
     without_benchmark,
@@ -99,7 +100,30 @@ def live_responses() -> Dict[str, Any]:
 
 @pytest.mark.parametrize("name", sorted(GOLDEN))
 def test_response_is_unchanged(name, live_responses):
-    assert live_responses[name] == GOLDEN[name]
+    assert differences(live_responses[name], GOLDEN[name]) == []
+
+
+# The tolerance exists for platform float noise only; it must still catch every real change. (An int/float type
+# change is not distinguished here: declared types are pinned by the OpenAPI schema snapshot.)
+def test_float_noise_is_tolerated():
+    assert differences({"a": [0.0, 1.1444346698431647]}, {"a": [1.7763568394002505e-15, 1.1444346698431638]}) == []
+
+
+@pytest.mark.parametrize(
+    "live, golden",
+    [
+        ({"score": 77.7}, {"score": 77.8}),  # a real change in a score
+        ({"score": 0.0}, {"score": 0.001}),
+        ({"a": 1}, {"a": 2}),  # integers are exact
+        ({"a": True}, {"a": 1}),
+        ({"a": "x"}, {"a": "y"}),
+        ({"a": [1, 2]}, {"a": [1, 2, 3]}),
+        ({"a": 1}, {"a": 1, "b": 2}),  # a missing key
+        ({"a": None}, {"a": 0.0}),
+    ],
+)
+def test_real_changes_are_still_caught(live, golden):
+    assert differences(live, golden) != []
 
 
 def test_the_goldens_include_an_error_of_each_kind():

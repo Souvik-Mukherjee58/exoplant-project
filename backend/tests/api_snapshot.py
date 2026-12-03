@@ -10,6 +10,7 @@ benchmark route is registered at import time, so each ENABLE_BENCHMARK_ENDPOINT 
 
 import copy
 import json
+import math
 import os
 import subprocess
 import sys
@@ -120,6 +121,32 @@ def strip_excluded(value: Any) -> Any:
     if isinstance(value, str):
         return value.replace("\\", "/")  # the registry reports artifact paths as the OS writes them
     return value
+
+
+# Floats differ between platforms in their last digits (different BLAS/libm: the explain endpoint's
+# reconstruction_error is 0.0 on one OS and 1.8e-15 on another). Everything else must match exactly.
+FLOAT_REL_TOL = 1e-9
+FLOAT_ABS_TOL = 1e-9
+
+
+def differences(live: Any, golden: Any, path: str = "$") -> List[str]:
+    """Where two JSON values differ. Numbers within a tight tolerance are equal; all else must be identical."""
+    both_numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (live, golden))
+    if both_numbers and (isinstance(live, float) or isinstance(golden, float)):
+        close = math.isclose(live, golden, rel_tol=FLOAT_REL_TOL, abs_tol=FLOAT_ABS_TOL)
+        return [] if close else [f"{path}: {live!r} != {golden!r}"]
+    if isinstance(live, dict) and isinstance(golden, dict):
+        out = [f"{path}: keys differ: {sorted(set(live) ^ set(golden))}"] if live.keys() != golden.keys() else []
+        for key in live.keys() & golden.keys():
+            out += differences(live[key], golden[key], f"{path}.{key}")
+        return out
+    if isinstance(live, list) and isinstance(golden, list):
+        if len(live) != len(golden):
+            return [f"{path}: length {len(live)} != {len(golden)}"]
+        return [d for i, (a, b) in enumerate(zip(live, golden)) for d in differences(a, b, f"{path}[{i}]")]
+    if type(live) is not type(golden) or live != golden:
+        return [f"{path}: {live!r} != {golden!r}"]
+    return []
 
 
 def golden_responses(client: Any) -> Dict[str, Any]:
