@@ -1,0 +1,3 @@
+planet_name,priority_components,fixture_note
+SYN-1 b,"{'planetary_relevance': 90.5, 'final_score': 70.0}",SYNTHETIC TEST DATA
+SYN-2 b,"{'planetary_relevance': 40.0, 'final_score': 30.5}",SYNTHETIC TEST DATA
