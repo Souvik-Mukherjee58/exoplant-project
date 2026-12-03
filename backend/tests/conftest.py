@@ -23,6 +23,10 @@ if _fixture_ref.exists():
 # need it. Read at import, so it is set before the app is.
 os.environ.setdefault("ENABLE_BENCHMARK_ENDPOINT", "true")
 
+# CORS is closed by default, as in production. The tests that send an Origin header need these two origins allowed;
+# the closed default itself is tested in test_deploy_hygiene.py, in a fresh interpreter without this variable.
+os.environ.setdefault("CORS_ORIGINS", '["https://example.org", "https://example.test"]')
+
 from app.config import settings  # noqa: E402
 from app.ml import ground_truth  # noqa: E402
 

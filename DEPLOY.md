@@ -24,7 +24,8 @@ curl -s https://<your-backend-app>.fly.dev/ready
 ```
 
 The image needs only `PORT` (set), `CORS_ORIGINS` (step 3) and an artifact (baked into the image from
-`backend/artifacts/active_version.txt`). Until step 3, CORS defaults to `["*"]` (the Dockerfile default).
+`backend/artifacts/active_version.txt`). Until step 3, no origin is allowed (`CORS_ORIGINS` defaults to `[]`), so a
+browser on the deployed frontend cannot read API responses yet.
 
 ## 2. Frontend on Vercel
 
@@ -78,3 +79,8 @@ process serves (`served_version`, `serving_matches_pointer`).
 | `TRUSTED_PROXY_HOPS`    | `fly.toml` | `1` (Fly's proxy appends the client IP to `X-Forwarded-For`)     |
 | `RATE_LIMIT_PER_MINUTE` | `fly.toml` | `120` per client per process (per-process: N machines allow N x) |
 | `VITE_API_URL`          | Vercel env | `https://<your-backend-app>.fly.dev/api/v1`                      |
+
+`ENABLE_BENCHMARK_ENDPOINT` is off by default and should stay unset on Fly: `GET /api/v1/system/latency-benchmark`
+then returns 404 and is absent from the OpenAPI schema (the endpoint lets any caller run up to 500 queries). Set it
+to `true` only for local development. While it is off, the Registry page shows "not available" in place of the
+timing panel.

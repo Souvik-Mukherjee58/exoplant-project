@@ -8,6 +8,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
+from app.config import settings
 from app.ml.explainability import SHAPExplainer
 from app.ml.model_consistency import ExplanationsUnavailable
 from app.scoring.priority_scorer import TargetPriorityScorer
@@ -592,7 +593,6 @@ def get_analysis() -> AnalysisResponse:
     )
 
 
-@router.get("/system/latency-benchmark", response_model=None)
 def get_latency_benchmark(
     iterations: int = Query(100, ge=10, le=500, description="Number of query iterations to benchmark"),
 ) -> Dict[str, Any]:
@@ -601,6 +601,12 @@ def get_latency_benchmark(
     """
     engine = CatalogQueryEngine.get_instance()
     return engine.benchmark_latency(iterations=iterations)
+
+
+# Not registered at all unless enabled: a disabled endpoint must answer 404 and stay out of the OpenAPI schema,
+# and any caller could otherwise make the server run up to 500 query iterations per request.
+if settings.ENABLE_BENCHMARK_ENDPOINT:
+    router.add_api_route("/system/latency-benchmark", get_latency_benchmark, methods=["GET"], response_model=None)
 
 
 @router.get("/anomaly-pca", response_model=AnomalyPCAResponse)

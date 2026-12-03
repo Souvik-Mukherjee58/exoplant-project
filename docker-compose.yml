@@ -16,6 +16,7 @@ services:
       - JSON_LOGS=${JSON_LOGS:-true}
       - CORS_ORIGINS=${CORS_ORIGINS:-["http://localhost", "http://localhost:80", "http://localhost:3000"]}
       - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-120}
+      - ENABLE_BENCHMARK_ENDPOINT=${ENABLE_BENCHMARK_ENDPOINT:-false}
       - WORKERS=2
     volumes:
       # Mount artifacts for hot-swappable model updates without rebuild

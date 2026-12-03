@@ -64,7 +64,7 @@ describe('latency benchmark that the deployment has not enabled', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Verify SHA256 Hashes/ }));
     await screen.findByText(/file checksums compared/);
-    expect(screen.getByText('Active Model Deployment')).toBeInTheDocument();
+    expect(screen.getByText('Model Registry & Governance')).toBeInTheDocument();
   });
 
   it('keeps the benchmark buttons after any other failure, so it can be retried', async () => {

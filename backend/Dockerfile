@@ -32,7 +32,6 @@ COPY --from=builder /install /usr/local
 COPY app/ ./app/
 COPY data/ ./data/
 COPY artifacts/ ./artifacts/
-COPY pytest.ini ./
 
 # Ensure artifact pointer exists
 RUN test -f artifacts/active_version.txt || echo "No active artifact version" >&2
@@ -47,7 +46,7 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     EXOSIGNAL_ENV=production \
     PORT=8000 \
-    CORS_ORIGINS='["*"]' \
+    CORS_ORIGINS='[]' \
     LOG_LEVEL=info \
     WORKERS=2
 

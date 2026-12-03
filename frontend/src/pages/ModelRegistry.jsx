@@ -23,6 +23,8 @@ const ModelRegistry = () => {
   const [versionB, setVersionB] = useState('');
   const [latencyBench, setLatencyBench] = useState(null);
   const [benchmarking, setBenchmarking] = useState(false);
+  // The API only serves the benchmark when the deployment enables it; a 404 means it never will here.
+  const [benchmarkUnavailable, setBenchmarkUnavailable] = useState(false);
   const [actionMessage, setActionMessage] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
 
@@ -91,7 +93,12 @@ const ModelRegistry = () => {
       setLatencyBench(res);
       setActiveTab('verification');
     } catch (err) {
-      console.error('Benchmark failed:', err);
+      if (err?.response?.status === 404) {
+        setBenchmarkUnavailable(true);
+        setActiveTab('verification'); // where the message is shown, as for a result
+      } else {
+        console.error('Benchmark failed:', err);
+      }
     } finally {
       setBenchmarking(false);
     }
@@ -162,13 +169,15 @@ const ModelRegistry = () => {
           >
             {validating ? 'Verifying Hashes...' : '🔒 Verify SHA256 Hashes'}
           </button>
-          <button
-            onClick={handleRunLatencyBenchmark}
-            disabled={benchmarking}
-            className="btn-secondary-glass text-xs"
-          >
-            {benchmarking ? 'Benchmarking...' : '⚡ Bench Latency'}
-          </button>
+          {!benchmarkUnavailable && (
+            <button
+              onClick={handleRunLatencyBenchmark}
+              disabled={benchmarking}
+              className="btn-secondary-glass text-xs"
+            >
+              {benchmarking ? 'Benchmarking...' : '⚡ Bench Latency'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -544,6 +553,13 @@ const ModelRegistry = () => {
                         </div>
                       </div>
                     </div>
+                  </div>
+                ) : benchmarkUnavailable ? (
+                  <div className="text-center py-8 space-y-3">
+                    <div className="text-3xl">⏱️</div>
+                    <p className="text-sm text-exosignal-text-secondary">
+                      The latency benchmark is not available on this deployment.
+                    </p>
                   </div>
                 ) : (
                   <div className="text-center py-8 space-y-3">

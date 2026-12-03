@@ -23,8 +23,12 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     PORT: int = 8000
 
-    # CORS (can be a JSON array e.g. '["http://localhost"]' or comma-separated string)
-    CORS_ORIGINS: List[str] = ["*"]
+    # CORS (can be a JSON array e.g. '["http://localhost"]' or comma-separated string).
+    # Empty = no cross-origin access: a deployment must name its frontend origin explicitly.
+    CORS_ORIGINS: List[str] = []
+
+    # GET /system/latency-benchmark lets any caller run up to 500 queries, so it is opt-in (off: 404, not in OpenAPI).
+    ENABLE_BENCHMARK_ENDPOINT: bool = False
 
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = 120
@@ -74,7 +78,10 @@ class Settings(BaseSettings):
             return [item.strip() for item in v_stripped.split(",") if item.strip()]
         if isinstance(v, (list, tuple)):
             return [str(item).strip() for item in v if item]
-        return ["*"]
+        # Never replace a value we cannot read: a silent default would hide a misconfigured deployment.
+        raise ValueError(
+            f"CORS_ORIGINS must be a JSON array or a comma-separated string of origins, got {type(v).__name__}: {v!r}"
+        )
 
     def resolve_path(self, path: Path | str) -> Path:
         """Resolve a path against workspace directories cleanly without guesswork."""
