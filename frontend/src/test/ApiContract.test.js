@@ -68,7 +68,7 @@ describe('contract with the backend', () => {
   });
 
   it('never asks for more rows than the API allows', () => {
-    const api = readFileSync(resolve(root, 'backend/app/api/v1.py'), 'utf-8');
+    const api = readFileSync(resolve(root, 'backend/app/api/routers/planets.py'), 'utf-8');
     const max = Number(
       api.match(/def get_planets\([\s\S]*?limit: int = Query\(100, ge=1, le=(\d+)/)[1]
     );

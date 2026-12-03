@@ -104,3 +104,33 @@ def test_response_is_unchanged(name, live_responses):
 
 def test_the_goldens_include_an_error_of_each_kind():
     assert {GOLDEN["unknown_planet_404"]["status"], GOLDEN["ineligible_planet_explain_422"]["status"]} == {404, 422}
+
+
+# The split groups routes by router module, so the registration order differs from the single-file original. This is
+# the intended new order; the snapshot fixture still holds the original one.
+SPLIT_ORDER = [
+    "/api/v1/planets/compare-explain",
+    "/api/v1/explain/{planet_name}",
+    "/api/v1/planets/{planet_name}/explain",
+    "/api/v1/planets",
+    "/api/v1/planets/{planet_name}",
+    "/api/v1/top-targets",
+    "/api/v1/validation/known-targets",
+    "/api/v1/recommendations",
+    "/api/v1/analysis",
+    "/api/v1/anomaly-pca",
+    "/api/v1/evaluation/benchmark",
+    "/api/v1/methodology/weights",
+    BENCHMARK_PATH,
+    "/api/v1/models/ltr/info",
+    "/api/v1/models/ltr/feature-importance",
+    "/api/v1/models/registry/versions",
+    "/api/v1/models/registry/active",
+    "/api/v1/models/registry/validate/{version}",
+    "/api/v1/models/registry/compare",
+]
+
+
+def test_registration_order_is_the_documented_one(enabled_surface, disabled_surface):
+    assert [r["path"] for r in enabled_surface["routes"]] == SPLIT_ORDER
+    assert [r["path"] for r in disabled_surface["routes"]] == [p for p in SPLIT_ORDER if p != BENCHMARK_PATH]
