@@ -7,6 +7,7 @@ Validates all Change Guard security, data integrity, test integrity, and honesty
 from pathlib import Path
 
 import pytest
+
 from scripts.guard_changes import GuardRunner, match_path_rule
 
 
