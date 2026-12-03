@@ -1,6 +1,5 @@
 """API v1 endpoints for ExoSignal."""
 
-import ast
 import logging
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -12,6 +11,7 @@ from app.config import settings
 from app.ml.explainability import SHAPExplainer
 from app.ml.model_consistency import ExplanationsUnavailable
 from app.scoring.priority_scorer import TargetPriorityScorer
+from app.services.priority_components import parse_components
 from app.services.query_engine import CatalogQueryEngine
 
 # Configure logging
@@ -259,18 +259,6 @@ def _true_flag(row: Mapping[str, Any], *keys: str) -> bool:
     return any(pd.notna(row.get(k)) and bool(row.get(k)) for k in keys)
 
 
-def _parse_components(val: object) -> Dict[str, Any]:
-    if isinstance(val, dict):
-        return val
-    if isinstance(val, str):
-        try:
-            parsed = ast.literal_eval(val)
-            return parsed if isinstance(parsed, dict) else {}
-        except (ValueError, SyntaxError):  # not a Python literal: no components
-            return {}
-    return {}
-
-
 def _row_to_planet_response(row: pd.Series) -> PlanetResponse:
     """Convert a DataFrame row to PlanetResponse with unified One Score, One Rank."""
     # The model ranks transmission-eligible planets only. The artifact also stores model outputs for ineligible
@@ -338,7 +326,7 @@ def _row_to_planet_detail_response(row: pd.Series) -> PlanetDetailResponse:
     base = _row_to_planet_response(row).model_dump()
     return PlanetDetailResponse(
         **base,
-        priority_components=_parse_components(row.get("priority_components", {})),
+        priority_components=parse_components(row.get("priority_components"), planet=row.get("planet_name")),
         stellar_effective_temperature=_clean_val(row.get("stellar_effective_temperature")),
         stellar_radius=_clean_val(row.get("stellar_radius")),
         stellar_mass=_clean_val(row.get("stellar_mass")),

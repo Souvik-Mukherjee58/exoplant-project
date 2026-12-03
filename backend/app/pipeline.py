@@ -25,6 +25,7 @@ from app.ml.pca_projection import project_catalog
 from app.scoring.priority_scorer import TargetPriorityScorer
 from app.services.data_cleaning import DataCleaning
 from app.services.feature_engineering import FeatureEngineering
+from app.services.priority_components import to_csv_ready
 
 ARTIFACTS_ROOT = Path("artifacts")
 
@@ -242,7 +243,8 @@ def build_artifacts(
     if artifacts_dir == ARTIFACTS_ROOT:
         legacy_processed_path = Path(settings.PROCESSED_DATA_DIR) / "processed_exoplanets.csv"
         legacy_processed_path.parent.mkdir(parents=True, exist_ok=True)
-        scored_df.to_csv(legacy_processed_path, index=False)
+        # Parquet keeps the typed struct; pandas would write the dict's Python repr, so CSV gets JSON explicitly.
+        to_csv_ready(scored_df).to_csv(legacy_processed_path, index=False)
 
     # Build manifest
     manifest = {

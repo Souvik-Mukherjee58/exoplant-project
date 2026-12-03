@@ -14,6 +14,7 @@ from app.scoring.priority_scorer import TargetPriorityScorer
 from app.services.data_cleaning import DataCleaning
 from app.services.data_ingestion import DataIngestion
 from app.services.feature_engineering import FeatureEngineering
+from app.services.priority_components import parse_column, to_csv_ready
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ class DataProcessor:
         if self._cached_df is not None:
             return self._cached_df
 
-        df = pd.read_csv(self.processed_file)
+        df = parse_column(pd.read_csv(self.processed_file))
         self._cached_df = df
 
         with open(self.metadata_file, "r") as f:
@@ -80,7 +81,7 @@ class DataProcessor:
     def save_processed_data(self, df: pd.DataFrame) -> None:
         """Save processed data and metadata to cache."""
         self.create_directories()
-        df.to_csv(self.processed_file, index=False)
+        to_csv_ready(df).to_csv(self.processed_file, index=False)
 
         metadata = {
             "num_planets": len(df),
