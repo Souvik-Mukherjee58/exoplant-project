@@ -82,7 +82,7 @@ export const PLANET_PRESETS = {
 /**
  * Decorative procedural animation of a planet. It does not show an observed appearance.
  */
-const Planet3DVisualizer = ({
+const PlanetOrbitCanvas = ({
   initialPlanet = 'trappist1e',
   customPlanet = null,
   size = 360,
@@ -500,4 +500,4 @@ const Planet3DVisualizer = ({
   );
 };
 
-export default Planet3DVisualizer;
+export default PlanetOrbitCanvas;

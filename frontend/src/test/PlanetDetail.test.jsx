@@ -4,18 +4,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PlanetDetail, { massLabel } from '../pages/PlanetDetail';
 
-// Mock 3D Visualizer and SHAP Waterfall for JSDOM
-vi.mock('../components/Planet3DVisualizer', () => ({
+// Mock the orbit canvas and SHAP Waterfall for JSDOM
+vi.mock('../components/PlanetOrbitCanvas', () => ({
   default: () => <div data-testid="planet-3d-visualizer">Planet 3D</div>,
 }));
 
 vi.mock('../components/ShapWaterfall', () => ({
   default: () => <div data-testid="shap-waterfall">Linear SHAP Waterfall</div>,
   ShapWaterfall: () => <div data-testid="shap-waterfall">Linear SHAP Waterfall</div>,
-}));
-
-vi.mock('../components/TreeSHAPWaterfall', () => ({
-  default: () => <div data-testid="treeshap-waterfall">TreeSHAP Waterfall</div>,
 }));
 
 let mockPlanetState = {

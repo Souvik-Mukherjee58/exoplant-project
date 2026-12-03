@@ -23,7 +23,7 @@ vi.mock('../context/FavoritesContext', () => ({
 }));
 
 // Mock 3D Visualizer
-vi.mock('../components/Planet3DVisualizer', () => ({
+vi.mock('../components/PlanetOrbitCanvas', () => ({
   default: () => <div data-testid="mock-planet-3d" />,
 }));
 

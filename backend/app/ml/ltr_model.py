@@ -1,4 +1,8 @@
-"""Learning-to-Rank (LTR) and Supervised Ranking Model for ExoSignal.
+"""Supervised priority ranker for ExoSignal.
+
+A binary classifier (logistic regression or LightGBM) whose positive-class score orders the catalog. It is not
+learning-to-rank: there are no query groups and no pairwise or listwise loss. The module and artifact file names
+(ltr_model.py, ltr_model.joblib) keep the old "LTR" wording because the registry and CI refer to them.
 
 Redesigned Model Architecture:
 1. Production Model: Regularized Logistic Regression (L2, class_weight="balanced",
@@ -60,7 +64,7 @@ PROXY_LEAKAGE_FEATURES: List[str] = ["transmission_snr_proxy", "scale_height_pro
 FEATURE_NAMES_VARIANT_A: List[str] = LTR_FEATURE_NAMES
 FEATURE_NAMES_VARIANT_B: List[str] = [f for f in LTR_FEATURE_NAMES if f not in PROXY_LEAKAGE_FEATURES]
 
-# Every catalog column LTRFeatureExtractor._extract_raw_features reads: its output depends on these and nothing else
+# Every catalog column RankerFeatureExtractor._extract_raw_features reads: its output depends on these and nothing else
 # (tests/test_explanation_consistency.py checks it), so they identify a planet's features, e.g. for a cache.
 RAW_INPUT_COLUMNS: Tuple[str, ...] = (
     "planet_radius",
@@ -80,7 +84,7 @@ RAW_INPUT_COLUMNS: Tuple[str, ...] = (
 )
 
 
-class LTRFeatureExtractor:
+class RankerFeatureExtractor:
     """Extracts, log-transforms, and standardizes physical and interaction features for ranking."""
 
     def __init__(self, feature_variant: str = "A", use_log_transform: bool = True):
@@ -203,7 +207,7 @@ class LTRFeatureExtractor:
             imputed_feats = self._apply_log_transform(imputed_feats)
         return cast(np.ndarray, self.scaler.transform(imputed_feats))
 
-    def fit(self, df: pd.DataFrame) -> "LTRFeatureExtractor":
+    def fit(self, df: pd.DataFrame) -> "RankerFeatureExtractor":
         """Fit scaler and store median imputation and background baseline on training set."""
         raw_feats = self._extract_raw_features(df)[self.feature_names]
         self.median_impute_values = raw_feats.median().to_dict()
@@ -225,7 +229,7 @@ class LTRFeatureExtractor:
     def transform_with_raw(self, df: pd.DataFrame) -> Tuple[np.ndarray, pd.DataFrame]:
         """Scaled feature matrix and the raw features (before imputation; NaN where the archive has no value)."""
         if not self.is_fitted:
-            raise ValueError("LTRFeatureExtractor must be fitted before transform")
+            raise ValueError("RankerFeatureExtractor must be fitted before transform")
         raw_feats = self._extract_raw_features(df)[self.feature_names]
         return self._scale(raw_feats), raw_feats
 
@@ -278,7 +282,7 @@ def compute_reliability_calibration(y_true: np.ndarray, y_score: np.ndarray, n_b
     }
 
 
-class ExoSignalLTRModel:
+class PriorityRanker:
     """
     Production Ranking Model for ExoSignal.
 
@@ -316,7 +320,7 @@ class ExoSignalLTRModel:
 
         # Feature Extractor uses log-transform for linear models
         use_log = self.model_type == "logistic"
-        self.feature_extractor = LTRFeatureExtractor(feature_variant=self.feature_variant, use_log_transform=use_log)
+        self.feature_extractor = RankerFeatureExtractor(feature_variant=self.feature_variant, use_log_transform=use_log)
 
         if self.model_type == "logistic":
             self.model = LogisticRegression(
@@ -344,7 +348,7 @@ class ExoSignalLTRModel:
         self.training_metadata: Dict[str, Any] = {}
         self.feature_importances: Dict[str, Any] = {}
 
-    def fit(self, train_df: pd.DataFrame, val_df: Optional[pd.DataFrame] = None) -> "ExoSignalLTRModel":
+    def fit(self, train_df: pd.DataFrame, val_df: Optional[pd.DataFrame] = None) -> "PriorityRanker":
         """Train model on exoplanet observations."""
         if "ground_truth_binary" not in train_df.columns:
             train_df = generate_ground_truth_labels(train_df)
@@ -373,7 +377,6 @@ class ExoSignalLTRModel:
                         "coefficient": round(float(coef[i]), 4),
                         "gain": round(float(abs_coef[i]), 4),
                         "gain_percentage": round(float(abs_coef[i] / total_abs * 100.0), 2),
-                        "split_count": 1,
                     }
                 )
 
@@ -453,7 +456,7 @@ class ExoSignalLTRModel:
     def predict_raw_scores(self, df: pd.DataFrame) -> np.ndarray:
         """Predict continuous probability scores P(y=1) in [0.0, 1.0]."""
         if not self.is_fitted:
-            raise ValueError("ExoSignalLTRModel must be fitted before predict")
+            raise ValueError("PriorityRanker must be fitted before predict")
         X = self.feature_extractor.transform(df)
         probs = self.model.predict_proba(X)[:, 1]
         return probs
@@ -656,7 +659,7 @@ class ExoSignalLTRModel:
         joblib.dump(bundle, str(path))
 
     @classmethod
-    def load(cls, filepath: Optional[Union[str, Path]] = None) -> "ExoSignalLTRModel":
+    def load(cls, filepath: Optional[Union[str, Path]] = None) -> "PriorityRanker":
         """Deserialize model bundle from disk. Defaults to active version if filepath is omitted."""
         if filepath is None:
             from app.config import resolve_artifacts_dir
@@ -728,9 +731,7 @@ def compute_out_of_fold_predictions(
         train_df = df_eval.iloc[train_idx].copy().reset_index(drop=True)
         val_df = df_eval.iloc[val_idx].copy().reset_index(drop=True)
 
-        fold_model = ExoSignalLTRModel(
-            model_type="logistic", feature_variant=feature_variant, random_state=random_state
-        )
+        fold_model = PriorityRanker(model_type="logistic", feature_variant=feature_variant, random_state=random_state)
         fold_model.fit(train_df)
         oof_preds[val_idx] = fold_model.predict_raw_scores(val_df)
 
@@ -738,5 +739,7 @@ def compute_out_of_fold_predictions(
     return dict(zip(planet_names, oof_preds))
 
 
-# Production Aliases
-ExoSignalClassifierRanker = ExoSignalLTRModel
+# Kept so artifacts pickled under the old names still load; remove after the next artifact rebuild.
+ExoSignalLTRModel = PriorityRanker
+LTRFeatureExtractor = RankerFeatureExtractor
+ExoSignalClassifierRanker = PriorityRanker

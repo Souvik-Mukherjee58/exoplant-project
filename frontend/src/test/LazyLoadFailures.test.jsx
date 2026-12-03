@@ -26,7 +26,7 @@ vi.mock('../components/ModelWeightsChart', () => {
 
 vi.mock('../components/Navbar', () => ({ default: () => <nav>site navigation</nav> }));
 vi.mock('../components/Footer', () => ({ default: () => <footer>site footer</footer> }));
-vi.mock('../components/Planet3DVisualizer', () => ({ default: () => <div /> }));
+vi.mock('../components/PlanetOrbitCanvas', () => ({ default: () => <div /> }));
 vi.mock('../pages/Methodology', () => ({ default: () => <h1>Methodology page</h1> }));
 vi.mock('../hooks/usePlanets', () => ({
   useTopTargets: () => ({ planets: [], loading: false, error: null }),

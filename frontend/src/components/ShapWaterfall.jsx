@@ -330,5 +330,4 @@ export const ShapWaterfall = ({ planetName, mlRank, rankDelta }) => {
   );
 };
 
-export const TreeSHAPWaterfall = ShapWaterfall;
 export default ShapWaterfall;

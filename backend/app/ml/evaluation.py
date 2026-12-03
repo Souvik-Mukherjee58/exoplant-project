@@ -28,7 +28,7 @@ from sklearn.metrics import average_precision_score
 from sklearn.model_selection import StratifiedGroupKFold
 
 from app.ml.ground_truth import generate_ground_truth_labels
-from app.ml.ltr_model import ExoSignalLTRModel, compute_reliability_calibration
+from app.ml.ltr_model import PriorityRanker, compute_reliability_calibration
 
 logger = logging.getLogger(__name__)
 
@@ -304,9 +304,7 @@ class LogisticRegressionARanker:
 
     def __init__(self, random_state: int = 42):
         self.random_state = random_state
-        self.model = ExoSignalLTRModel(
-            model_type="logistic", feature_variant="A", c_param=1.0, random_state=random_state
-        )
+        self.model = PriorityRanker(model_type="logistic", feature_variant="A", c_param=1.0, random_state=random_state)
         self.is_fitted = False
 
     def fit(self, train_df: pd.DataFrame, val_df: Optional[pd.DataFrame] = None) -> "LogisticRegressionARanker":
@@ -329,9 +327,7 @@ class LogisticRegressionBRanker:
 
     def __init__(self, random_state: int = 42):
         self.random_state = random_state
-        self.model = ExoSignalLTRModel(
-            model_type="logistic", feature_variant="B", c_param=1.0, random_state=random_state
-        )
+        self.model = PriorityRanker(model_type="logistic", feature_variant="B", c_param=1.0, random_state=random_state)
         self.is_fitted = False
 
     def fit(self, train_df: pd.DataFrame, val_df: Optional[pd.DataFrame] = None) -> "LogisticRegressionBRanker":
@@ -355,7 +351,7 @@ class ModelARanker:
 
     def __init__(self, random_state: int = 42):
         self.random_state = random_state
-        self.model = ExoSignalLTRModel(
+        self.model = PriorityRanker(
             model_type="lightgbm", feature_variant="A", num_leaves=4, min_child_samples=3, random_state=random_state
         )
         self.is_fitted = False
@@ -380,7 +376,7 @@ class ModelBRanker:
 
     def __init__(self, random_state: int = 42):
         self.random_state = random_state
-        self.model = ExoSignalLTRModel(
+        self.model = PriorityRanker(
             model_type="lightgbm", feature_variant="B", num_leaves=4, min_child_samples=3, random_state=random_state
         )
         self.is_fitted = False

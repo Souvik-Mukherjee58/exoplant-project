@@ -20,7 +20,7 @@ from app.config import settings
 from app.ml.anomaly_detection import AnomalyDetector
 from app.ml.evaluation import RankingBenchmarkSuite
 from app.ml.ground_truth import generate_ground_truth_labels
-from app.ml.ltr_model import ExoSignalLTRModel
+from app.ml.ltr_model import PriorityRanker
 from app.ml.pca_projection import project_catalog
 from app.scoring.priority_scorer import TargetPriorityScorer
 from app.services.data_cleaning import DataCleaning
@@ -131,18 +131,18 @@ def build_artifacts(
     oof_preds = compute_out_of_fold_predictions(eligible_df, feature_variant="A", random_state=settings.RANDOM_STATE)
 
     # Production Model: Regularized Logistic Regression (Variant A) selected by 25-fold CV
-    prod_model = ExoSignalLTRModel(model_type="logistic", feature_variant="A", random_state=settings.RANDOM_STATE)
+    prod_model = PriorityRanker(model_type="logistic", feature_variant="A", random_state=settings.RANDOM_STATE)
     prod_model.fit(gt_df)
     ltr_model_path = version_dir / "ltr_model.joblib"
     prod_model.save(str(ltr_model_path))
 
     # Reference Ablations: Variant A and Variant B models retained for benchmark reproducibility
-    ltr_model_a = ExoSignalLTRModel(model_type="logistic", feature_variant="A", random_state=settings.RANDOM_STATE)
+    ltr_model_a = PriorityRanker(model_type="logistic", feature_variant="A", random_state=settings.RANDOM_STATE)
     ltr_model_a.fit(gt_df)
     ltr_model_a_path = version_dir / "ltr_model_a.joblib"
     ltr_model_a.save(str(ltr_model_a_path))
 
-    ltr_model_b = ExoSignalLTRModel(model_type="logistic", feature_variant="B", random_state=settings.RANDOM_STATE)
+    ltr_model_b = PriorityRanker(model_type="logistic", feature_variant="B", random_state=settings.RANDOM_STATE)
     ltr_model_b.fit(gt_df)
     ltr_model_b_path = version_dir / "ltr_model_b.joblib"
     ltr_model_b.save(str(ltr_model_b_path))
@@ -399,8 +399,10 @@ def inspect_ltr(version: Optional[str] = None, artifacts_dir: Optional[Path] = N
     print(f"ExoSignal Learning-to-Rank Feature Importance ({version})")
     print("========================================================")
     for f in feat_data.get("top_features", []):
+        # Only tree models have split counts; a logistic model's importance file has none.
+        splits = f" | Splits: {f['split_count']}" if "split_count" in f else ""
         print(
-            f"Feature: {f['feature']:<26} | Gain: {f['gain']:<9.1f} | Attribution: {f['gain_percentage']:>5.2f}% | Splits: {f['split_count']}"
+            f"Feature: {f['feature']:<26} | Gain: {f['gain']:<9.1f} | Attribution: {f['gain_percentage']:>5.2f}%{splits}"
         )
 
 

@@ -5,14 +5,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PlanetDetail from '../pages/PlanetDetail';
-import { archiveValues, PLANET_PRESETS } from '../components/Planet3DVisualizer';
+import { archiveValues, PLANET_PRESETS } from '../components/PlanetOrbitCanvas';
 
 vi.mock('../components/ShapWaterfall', () => ({
   default: () => <div data-testid="waterfall" />,
   ShapWaterfall: () => <div data-testid="waterfall" />,
 }));
 
-vi.mock('../components/Planet3DVisualizer', async (importActual) => ({
+vi.mock('../components/PlanetOrbitCanvas', async (importActual) => ({
   ...(await importActual()),
   default: () => <div />,
 }));

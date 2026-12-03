@@ -17,7 +17,7 @@ import {
 import ShapWaterfall from '../components/ShapWaterfall';
 import SectionDivider from '../components/SectionDivider';
 import SegmentedTabs from '../components/SegmentedTabs';
-import Planet3DVisualizer from '../components/Planet3DVisualizer';
+import PlanetOrbitCanvas from '../components/PlanetOrbitCanvas';
 
 /**
  * Mass label from the provenance recorded by the backend. Never claims "Measured" without evidence:
@@ -302,7 +302,7 @@ const PlanetDetail = () => {
 
             {/* Right: Real 3D Rotating Planet Sphere */}
             <div className="lg:col-span-4 flex justify-center">
-              <Planet3DVisualizer
+              <PlanetOrbitCanvas
                 initialPlanet={getPresetForPlanet()}
                 customPlanet={{
                   name: planet.planet_name,

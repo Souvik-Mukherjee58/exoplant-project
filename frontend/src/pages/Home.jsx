@@ -8,7 +8,7 @@ import { formatPriority } from '../utils/formatters';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { calculateHzPieData } from '../utils/hzDonut';
 import { modelsApi, planetsApi } from '../services/api';
-import Planet3DVisualizer from '../components/Planet3DVisualizer';
+import PlanetOrbitCanvas from '../components/PlanetOrbitCanvas';
 
 // The chart library is only needed for this chart: it loads in its own chunk, after the page.
 const ModelWeightsChart = lazyWithRetry(() => import('../components/ModelWeightsChart'));
@@ -306,7 +306,7 @@ const Home = () => {
 
           <div className="lg:col-span-5 flex justify-center">
             <div className="divided-compartment p-5 w-full max-w-md bg-space-inset border-exosignal-cyan/30">
-              <Planet3DVisualizer
+              <PlanetOrbitCanvas
                 initialPlanet="trappist1e"
                 size={320}
                 showControls={true}

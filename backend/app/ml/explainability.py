@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from app.config import resolve_artifacts_dir, settings
-from app.ml.ltr_model import RAW_INPUT_COLUMNS, ExoSignalLTRModel
+from app.ml.ltr_model import RAW_INPUT_COLUMNS, PriorityRanker
 from app.ml.model_consistency import ExplanationsUnavailable, ModelConsistencyReport, check_model_matches_catalog
 
 logger = logging.getLogger(__name__)
@@ -251,13 +251,13 @@ class SHAPExplainer:
     def __init__(self, model_path: Optional[str] = None):
         self.model_path = model_path or self._resolve_model_path()
         self.consistency: Optional[ModelConsistencyReport] = None
-        self.ltr_model = ExoSignalLTRModel.load(str(self.model_path))
+        self.ltr_model = PriorityRanker.load(str(self.model_path))
         self.feature_names = self.ltr_model.feature_extractor.feature_names
         # Features per planet input: the per-row pandas path costs ~9 ms, a lookup ~0.01 ms.
         self._feature_cache: Dict[Tuple[Hashable, ...], FeatureCacheEntry] = {}
 
     def _features(self, planet: Mapping[str, Any]) -> FeatureCacheEntry:
-        """Scaled and raw features of one planet, computed by LTRFeatureExtractor (cached by input values)."""
+        """Scaled and raw features of one planet, computed by RankerFeatureExtractor (cached by input values)."""
         key = _feature_key(planet)
         entry = self._feature_cache.get(key) if key is not None else None
         if entry is None:
@@ -389,7 +389,7 @@ class SHAPExplainer:
         else:
             planet_dict = dict(planet_data)
 
-        # The same feature path as the served scores (LTRFeatureExtractor.transform), so the explanation
+        # The same feature path as the served scores (RankerFeatureExtractor.transform), so the explanation
         # explains exactly the model input and prediction behind the catalog's score.
         X, raw_features = self._features(planet_dict)
 
