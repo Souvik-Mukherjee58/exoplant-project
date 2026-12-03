@@ -68,10 +68,13 @@ describe('contract with the backend', () => {
   });
 
   it('never asks for more rows than the API allows', () => {
-    const api = readFileSync(resolve(root, 'backend/app/api/routers/planets.py'), 'utf-8');
-    const max = Number(
-      api.match(/def get_planets\([\s\S]*?limit: int = Query\(100, ge=1, le=(\d+)/)[1]
+    // The API's own OpenAPI document (a snapshot generated from the app), not its source text.
+    const spec = JSON.parse(
+      readFileSync(resolve(root, 'backend/tests/fixtures/fixture_openapi_snapshot.json'), 'utf-8')
     );
+    const limit = spec.paths['/api/v1/planets'].get.parameters.find((p) => p.name === 'limit');
+    const max = limit.schema.maximum;
+    expect(max).toBeGreaterThan(0);
     const pages = resolve(__dirname, '../pages');
     const asked = readdirSync(pages).flatMap((f) =>
       [...readFileSync(resolve(pages, f), 'utf-8').matchAll(/(?:limit: |MAX_ROWS = )(\d+)/g)].map(
