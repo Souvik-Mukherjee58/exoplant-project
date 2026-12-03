@@ -396,7 +396,7 @@ def inspect_ltr(version: Optional[str] = None, artifacts_dir: Optional[Path] = N
         feat_data = json.load(f)
 
     print("\n========================================================")
-    print(f"ExoSignal Learning-to-Rank Feature Importance ({version})")
+    print(f"ExoSignal Ranker feature importance ({version})")
     print("========================================================")
     for f in feat_data.get("top_features", []):
         # Only tree models have split counts; a logistic model's importance file has none.
