@@ -42,3 +42,11 @@ Changes to the following paths are strictly guarded and will trigger CI failure 
   ```bash
   python scripts/guard_changes.py --full
   ```
+
+## Known local issues
+
+### Vitest fails on Windows with "Vitest failed to find the current suite" or "Cannot read properties of undefined (reading 'config')"
+
+- **Symptom:** `npm test` fails at collection on every test file, including ones you did not touch, then passes later with no code change.
+- **Cause:** the shell's working directory has a lowercase drive letter (`c:\...`), as some editors and agent shells start it. Node then loads `vitest` under two spellings of the same path and the test file cannot find the runner's suite. Starting the same command from `C:\...` passes. CI on Linux is unaffected.
+- **Workaround:** `cd C:/path/to/repo/frontend` with an uppercase drive letter and re-run. Check with `node -p "process.cwd()"`. `--pool=vmThreads` also passes from a lowercase directory, but it is not the project's pool.
