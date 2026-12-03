@@ -1,0 +1,2662 @@
+{
+  "_note": "SYNTHETIC TEST DATA: generated from the app's own OpenAPI output (nothing here is hand-written). Generated with ENABLE_BENCHMARK_ENDPOINT=true.",
+  "components": {
+    "schemas": {
+      "AnalysisResponse": {
+        "properties": {
+          "anomaly_distribution": {
+            "description": "Statistics of anomaly scores",
+            "title": "Anomaly Distribution",
+            "type": "object"
+          },
+          "discovery_method_distribution": {
+            "description": "Distribution of discovery methods",
+            "title": "Discovery Method Distribution",
+            "type": "object"
+          },
+          "hz_distribution": {
+            "description": "Distribution of habitable zone statuses",
+            "title": "Hz Distribution",
+            "type": "object"
+          },
+          "priority_histogram": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Actual histogram bins and counts for priority scores",
+            "title": "Priority Histogram"
+          },
+          "score_distribution": {
+            "description": "Statistics of priority scores",
+            "title": "Score Distribution",
+            "type": "object"
+          },
+          "top_targets": {
+            "description": "Top priority targets",
+            "items": {
+              "$ref": "#/components/schemas/PlanetResponse"
+            },
+            "title": "Top Targets",
+            "type": "array"
+          },
+          "total_planets": {
+            "description": "Total number of planets in dataset",
+            "minimum": 0.0,
+            "title": "Total Planets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_planets",
+          "score_distribution",
+          "top_targets",
+          "anomaly_distribution",
+          "hz_distribution",
+          "discovery_method_distribution"
+        ],
+        "title": "AnalysisResponse",
+        "type": "object"
+      },
+      "AnomalyPCAResponse": {
+        "properties": {
+          "anomaly_score": {
+            "description": "Anomaly scores",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Anomaly Score",
+            "type": "array"
+          },
+          "explained_variance": {
+            "description": "PCA explained variance ratios",
+            "items": {
+              "type": "number"
+            },
+            "title": "Explained Variance",
+            "type": "array"
+          },
+          "feature_names": {
+            "description": "Feature names used in PCA",
+            "items": {
+              "type": "string"
+            },
+            "title": "Feature Names",
+            "type": "array"
+          },
+          "hz_status": {
+            "description": "Habitable zone statuses",
+            "items": {
+              "type": "string"
+            },
+            "title": "Hz Status",
+            "type": "array"
+          },
+          "pca_x": {
+            "description": "PCA x-coordinates",
+            "items": {
+              "type": "number"
+            },
+            "title": "Pca X",
+            "type": "array"
+          },
+          "pca_y": {
+            "description": "PCA y-coordinates",
+            "items": {
+              "type": "number"
+            },
+            "title": "Pca Y",
+            "type": "array"
+          },
+          "planets": {
+            "description": "Planet names",
+            "items": {
+              "type": "string"
+            },
+            "title": "Planets",
+            "type": "array"
+          },
+          "target_priority_score": {
+            "description": "Heuristic scores",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Target Priority Score",
+            "type": "array"
+          }
+        },
+        "required": [
+          "planets",
+          "pca_x",
+          "pca_y",
+          "anomaly_score",
+          "target_priority_score",
+          "hz_status",
+          "explained_variance",
+          "feature_names"
+        ],
+        "title": "AnomalyPCAResponse",
+        "type": "object"
+      },
+      "ComparisonExplanationResponse": {
+        "properties": {
+          "differential_waterfall": {
+            "description": "All differential attributions",
+            "items": {
+              "$ref": "#/components/schemas/DifferentialWaterfallItem"
+            },
+            "title": "Differential Waterfall",
+            "type": "array"
+          },
+          "planet_a": {
+            "description": "First planet identifier",
+            "title": "Planet A",
+            "type": "string"
+          },
+          "planet_a_score": {
+            "description": "Target A ML priority score",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Planet A Score",
+            "type": "number"
+          },
+          "planet_b": {
+            "description": "Second planet identifier",
+            "title": "Planet B",
+            "type": "string"
+          },
+          "planet_b_score": {
+            "description": "Target B ML priority score",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Planet B Score",
+            "type": "number"
+          },
+          "primary_drivers_for_advantage": {
+            "description": "Top features favoring Target A",
+            "items": {
+              "$ref": "#/components/schemas/DifferentialWaterfallItem"
+            },
+            "title": "Primary Drivers For Advantage",
+            "type": "array"
+          },
+          "primary_drivers_for_disadvantage": {
+            "description": "Top features favoring Target B",
+            "items": {
+              "$ref": "#/components/schemas/DifferentialWaterfallItem"
+            },
+            "title": "Primary Drivers For Disadvantage",
+            "type": "array"
+          },
+          "score_advantage": {
+            "description": "Score difference (Target A - Target B)",
+            "title": "Score Advantage",
+            "type": "number"
+          }
+        },
+        "required": [
+          "planet_a",
+          "planet_b",
+          "planet_a_score",
+          "planet_b_score",
+          "score_advantage",
+          "primary_drivers_for_advantage",
+          "primary_drivers_for_disadvantage",
+          "differential_waterfall"
+        ],
+        "title": "ComparisonExplanationResponse",
+        "type": "object"
+      },
+      "DifferentialWaterfallItem": {
+        "properties": {
+          "abs_diff": {
+            "description": "Absolute differential magnitude",
+            "title": "Abs Diff",
+            "type": "number"
+          },
+          "advantage": {
+            "description": "Favored target ('Planet A' or 'Planet B')",
+            "title": "Advantage",
+            "type": "string"
+          },
+          "diff_score_impact": {
+            "description": "Net score impact difference in points",
+            "title": "Diff Score Impact",
+            "type": "number"
+          },
+          "diff_shap": {
+            "description": "Delta Linear SHAP (phi_A - phi_B)",
+            "title": "Diff Shap",
+            "type": "number"
+          },
+          "display_name": {
+            "description": "Human-readable physical title",
+            "title": "Display Name",
+            "type": "string"
+          },
+          "feature": {
+            "description": "Feature identifier",
+            "title": "Feature",
+            "type": "string"
+          },
+          "planet_a_value": {
+            "description": "Target A formatted physical value",
+            "title": "Planet A Value",
+            "type": "string"
+          },
+          "planet_b_value": {
+            "description": "Target B formatted physical value",
+            "title": "Planet B Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "display_name",
+          "planet_a_value",
+          "planet_b_value",
+          "diff_shap",
+          "diff_score_impact",
+          "advantage",
+          "abs_diff"
+        ],
+        "title": "DifferentialWaterfallItem",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "MathematicalInvariants": {
+        "properties": {
+          "base_margin": {
+            "description": "Global expected baseline margin (w0 in log-odds)",
+            "title": "Base Margin",
+            "type": "number"
+          },
+          "predicted_margin": {
+            "description": "Model predicted margin / final logit (sum phi_i + w0)",
+            "title": "Predicted Margin",
+            "type": "number"
+          },
+          "reconstruction_error": {
+            "description": "Residual reconstruction error (|sum(phi) + base - predicted|)",
+            "title": "Reconstruction Error",
+            "type": "number"
+          },
+          "sum_shap_margin": {
+            "description": "Sum of all individual feature SHAP contributions (sum phi_i)",
+            "title": "Sum Shap Margin",
+            "type": "number"
+          }
+        },
+        "required": [
+          "base_margin",
+          "sum_shap_margin",
+          "predicted_margin",
+          "reconstruction_error"
+        ],
+        "title": "MathematicalInvariants",
+        "type": "object"
+      },
+      "MethodologyWeightsResponse": {
+        "properties": {
+          "percentages": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Integer percentage weight per scoring category (0 to 100)",
+            "title": "Percentages",
+            "type": "object"
+          },
+          "scoring_config": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Raw weights dictionary from priority_scorer.py",
+            "title": "Scoring Config",
+            "type": "object"
+          },
+          "total_weight": {
+            "description": "Sum of category weights",
+            "title": "Total Weight",
+            "type": "number"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Normalized weight per scoring category (0.0 to 1.0)",
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "scoring_config",
+          "weights",
+          "percentages",
+          "total_weight"
+        ],
+        "title": "MethodologyWeightsResponse",
+        "type": "object"
+      },
+      "PlanetDetailResponse": {
+        "properties": {
+          "already_observed_jwst": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labelled as observed by JWST (labels not human-verified)",
+            "title": "Already Observed Jwst"
+          },
+          "anomaly_score": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Statistical outlier score (0-1), exploratory; not evidence of anything artificial",
+            "title": "Anomaly Score"
+          },
+          "data_quality": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data quality score (0-1)",
+            "title": "Data Quality"
+          },
+          "discovery_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Discovery method",
+            "title": "Discovery Method"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance to star system in parsecs",
+            "title": "Distance"
+          },
+          "earth_similarity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Earth similarity index (0-1)",
+            "title": "Earth Similarity"
+          },
+          "eligible_for_transmission": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Eligibility for transmission spectroscopy",
+            "title": "Eligible For Transmission"
+          },
+          "equilibrium_temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Equilibrium temperature in Kelvin",
+            "title": "Equilibrium Temperature"
+          },
+          "exclusion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusion reason if ineligible",
+            "title": "Exclusion Reason"
+          },
+          "heuristic_habitability_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Heuristic habitability score (0-100)",
+            "title": "Heuristic Habitability Score"
+          },
+          "hz_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Habitable zone status",
+            "title": "Hz Status"
+          },
+          "is_jwst_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labelled as a JWST target in the artifact (labels not human-verified)",
+            "title": "Is Jwst Target"
+          },
+          "is_transiting": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the planet transits its host star",
+            "title": "Is Transiting"
+          },
+          "kempton_size_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kempton et al. (2018) physical regime",
+            "title": "Kempton Size Class"
+          },
+          "mass_is_estimated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True if the mass is estimated from a mass-radius relation; None if provenance unknown",
+            "title": "Mass Is Estimated"
+          },
+          "mass_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "measured | archive_mr_relation | chen_kipping_2017 | unknown_provenance | unavailable",
+            "title": "Mass Source"
+          },
+          "ml_priority_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Supervised ranking score (0-100); not a probability",
+            "title": "Ml Priority Score"
+          },
+          "ml_rank": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank under the supervised ranking model",
+            "title": "Ml Rank"
+          },
+          "observational_accessibility": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Observational accessibility (0-1)",
+            "title": "Observational Accessibility"
+          },
+          "oof_ml_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Out-of-fold global model rank",
+            "title": "Oof Ml Rank"
+          },
+          "oof_priority_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Out-of-fold cross-validated priority score",
+            "title": "Oof Priority Score"
+          },
+          "orbital_period": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Orbital period in days",
+            "title": "Orbital Period"
+          },
+          "percentile_rank": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentile rank (0-100%, lower is higher priority)",
+            "title": "Percentile Rank"
+          },
+          "percentile_rank_string": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Human-readable percentile rank ('Top X.X% of 4,643 eligible planets')",
+            "title": "Percentile Rank String"
+          },
+          "planet_mass": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Planet mass in Earth masses",
+            "title": "Planet Mass"
+          },
+          "planet_name": {
+            "description": "Name of the exoplanet",
+            "title": "Planet Name",
+            "type": "string"
+          },
+          "planet_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Planet radius in Earth radii",
+            "title": "Planet Radius"
+          },
+          "priority_components": {
+            "description": "Breakdown of priority score components",
+            "title": "Priority Components",
+            "type": "object"
+          },
+          "priority_rank": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank among eligible planets (1 = top target; None for ineligible)",
+            "title": "Priority Rank"
+          },
+          "priority_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ranking score (0-100); not a probability",
+            "title": "Priority Score"
+          },
+          "rank_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank shift between heuristic and ML (positive = ML ranks higher)",
+            "title": "Rank Delta"
+          },
+          "semi_major_axis": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Orbital semi-major axis in AU",
+            "title": "Semi Major Axis"
+          },
+          "stellar_effective_temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stellar effective temperature in Kelvin",
+            "title": "Stellar Effective Temperature"
+          },
+          "stellar_mass": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stellar mass in solar masses",
+            "title": "Stellar Mass"
+          },
+          "stellar_metallicity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stellar metallicity",
+            "title": "Stellar Metallicity"
+          },
+          "stellar_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of host star",
+            "title": "Stellar Name"
+          },
+          "stellar_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stellar radius in solar radii",
+            "title": "Stellar Radius"
+          },
+          "target_priority_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Heuristic composite score (0-100); None when it is not available",
+            "title": "Target Priority Score"
+          },
+          "tsm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Transmission Spectroscopy Metric",
+            "title": "Tsm"
+          },
+          "tsm_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kempton et al. (2018) size-class threshold",
+            "title": "Tsm Threshold"
+          },
+          "unobserved_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank among unobserved candidates",
+            "title": "Unobserved Rank"
+          }
+        },
+        "required": [
+          "planet_name",
+          "priority_components"
+        ],
+        "title": "PlanetDetailResponse",
+        "type": "object"
+      },
+      "PlanetExplanationResponse": {
+        "properties": {
+          "base_logit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Base value margin in log-odds units",
+            "title": "Base Logit"
+          },
+          "base_score": {
+            "description": "Expected baseline score across population",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Base Score",
+            "type": "number"
+          },
+          "citation": {
+            "default": "Lundberg & Lee (2017, NeurIPS)",
+            "description": "Theoretical attribution framework citation",
+            "title": "Citation",
+            "type": "string"
+          },
+          "converted_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "100 x sigmoid(logit): a ranking score, neither a percentile nor a calibrated probability",
+            "title": "Converted Percentile"
+          },
+          "explains_served_score": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when the explained score is the served score (within 0.01)",
+            "title": "Explains Served Score"
+          },
+          "final_logit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Final predicted logit margin in log-odds units",
+            "title": "Final Logit"
+          },
+          "full_waterfall": {
+            "description": "All feature contributions ordered by absolute impact",
+            "items": {
+              "$ref": "#/components/schemas/WaterfallItem"
+            },
+            "title": "Full Waterfall",
+            "type": "array"
+          },
+          "mathematical_invariants": {
+            "$ref": "#/components/schemas/MathematicalInvariants",
+            "description": "Linear SHAP additive conservation proof"
+          },
+          "ml_priority_score": {
+            "description": "Score of the production model that is explained",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Ml Priority Score",
+            "type": "number"
+          },
+          "planet_name": {
+            "description": "Exoplanet identifier",
+            "title": "Planet Name",
+            "type": "string"
+          },
+          "score_delta_from_base": {
+            "description": "Net score shift attributed to planetary features",
+            "title": "Score Delta From Base",
+            "type": "number"
+          },
+          "served_priority_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Score the catalog serves for this planet (out-of-fold for planets labelled as JWST targets)",
+            "title": "Served Priority Score"
+          },
+          "top_negative_barriers": {
+            "description": "Top 5 features lowering priority",
+            "items": {
+              "$ref": "#/components/schemas/WaterfallItem"
+            },
+            "title": "Top Negative Barriers",
+            "type": "array"
+          },
+          "top_positive_drivers": {
+            "description": "Top 5 features elevating priority",
+            "items": {
+              "$ref": "#/components/schemas/WaterfallItem"
+            },
+            "title": "Top Positive Drivers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "planet_name",
+          "ml_priority_score",
+          "base_score",
+          "score_delta_from_base",
+          "mathematical_invariants",
+          "top_positive_drivers",
+          "top_negative_barriers",
+          "full_waterfall"
+        ],
+        "title": "PlanetExplanationResponse",
+        "type": "object"
+      },
+      "PlanetResponse": {
+        "properties": {
+          "already_observed_jwst": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labelled as observed by JWST (labels not human-verified)",
+            "title": "Already Observed Jwst"
+          },
+          "anomaly_score": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Statistical outlier score (0-1), exploratory; not evidence of anything artificial",
+            "title": "Anomaly Score"
+          },
+          "discovery_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Discovery method",
+            "title": "Discovery Method"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance to star system in parsecs",
+            "title": "Distance"
+          },
+          "eligible_for_transmission": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Eligibility for transmission spectroscopy",
+            "title": "Eligible For Transmission"
+          },
+          "equilibrium_temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Equilibrium temperature in Kelvin",
+            "title": "Equilibrium Temperature"
+          },
+          "exclusion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusion reason if ineligible",
+            "title": "Exclusion Reason"
+          },
+          "heuristic_habitability_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Heuristic habitability score (0-100)",
+            "title": "Heuristic Habitability Score"
+          },
+          "hz_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Habitable zone status",
+            "title": "Hz Status"
+          },
+          "is_jwst_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labelled as a JWST target in the artifact (labels not human-verified)",
+            "title": "Is Jwst Target"
+          },
+          "is_transiting": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the planet transits its host star",
+            "title": "Is Transiting"
+          },
+          "kempton_size_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kempton et al. (2018) physical regime",
+            "title": "Kempton Size Class"
+          },
+          "mass_is_estimated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True if the mass is estimated from a mass-radius relation; None if provenance unknown",
+            "title": "Mass Is Estimated"
+          },
+          "mass_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "measured | archive_mr_relation | chen_kipping_2017 | unknown_provenance | unavailable",
+            "title": "Mass Source"
+          },
+          "ml_priority_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Supervised ranking score (0-100); not a probability",
+            "title": "Ml Priority Score"
+          },
+          "ml_rank": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank under the supervised ranking model",
+            "title": "Ml Rank"
+          },
+          "oof_ml_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Out-of-fold global model rank",
+            "title": "Oof Ml Rank"
+          },
+          "oof_priority_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Out-of-fold cross-validated priority score",
+            "title": "Oof Priority Score"
+          },
+          "orbital_period": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Orbital period in days",
+            "title": "Orbital Period"
+          },
+          "percentile_rank": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentile rank (0-100%, lower is higher priority)",
+            "title": "Percentile Rank"
+          },
+          "percentile_rank_string": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Human-readable percentile rank ('Top X.X% of 4,643 eligible planets')",
+            "title": "Percentile Rank String"
+          },
+          "planet_mass": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Planet mass in Earth masses",
+            "title": "Planet Mass"
+          },
+          "planet_name": {
+            "description": "Name of the exoplanet",
+            "title": "Planet Name",
+            "type": "string"
+          },
+          "planet_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Planet radius in Earth radii",
+            "title": "Planet Radius"
+          },
+          "priority_rank": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank among eligible planets (1 = top target; None for ineligible)",
+            "title": "Priority Rank"
+          },
+          "priority_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ranking score (0-100); not a probability",
+            "title": "Priority Score"
+          },
+          "rank_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank shift between heuristic and ML (positive = ML ranks higher)",
+            "title": "Rank Delta"
+          },
+          "target_priority_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Heuristic composite score (0-100); None when it is not available",
+            "title": "Target Priority Score"
+          },
+          "tsm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Transmission Spectroscopy Metric",
+            "title": "Tsm"
+          },
+          "tsm_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kempton et al. (2018) size-class threshold",
+            "title": "Tsm Threshold"
+          },
+          "unobserved_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rank among unobserved candidates",
+            "title": "Unobserved Rank"
+          }
+        },
+        "required": [
+          "planet_name"
+        ],
+        "title": "PlanetResponse",
+        "type": "object"
+      },
+      "RecommendationResponse": {
+        "properties": {
+          "already_observed_jwst": {
+            "default": false,
+            "description": "Labelled as observed by JWST (labels not human-verified)",
+            "title": "Already Observed Jwst",
+            "type": "boolean"
+          },
+          "anomaly_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anomaly Score"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance"
+          },
+          "equilibrium_temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equilibrium Temperature"
+          },
+          "hz_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hz Status"
+          },
+          "is_jwst_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Jwst Target"
+          },
+          "kempton_size_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Size class regime",
+            "title": "Kempton Size Class"
+          },
+          "mass_is_estimated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Is Estimated"
+          },
+          "orbital_period": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orbital Period"
+          },
+          "percentile_rank": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentile rank number",
+            "title": "Percentile Rank"
+          },
+          "percentile_rank_string": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentile rank label",
+            "title": "Percentile Rank String"
+          },
+          "planet_mass": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planet Mass"
+          },
+          "planet_name": {
+            "description": "Name of the exoplanet",
+            "title": "Planet Name",
+            "type": "string"
+          },
+          "planet_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planet Radius"
+          },
+          "priority_score": {
+            "description": "Priority score",
+            "title": "Priority Score",
+            "type": "number"
+          },
+          "rank": {
+            "description": "Recommendation priority rank",
+            "title": "Rank",
+            "type": "integer"
+          },
+          "reasons": {
+            "description": "Top 3 SHAP drivers in plain English",
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "stellar_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stellar Name"
+          },
+          "tsm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Transmission Spectroscopy Metric",
+            "title": "Tsm"
+          },
+          "tsm_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ratio of TSM to threshold",
+            "title": "Tsm Ratio"
+          },
+          "tsm_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kempton recommended threshold",
+            "title": "Tsm Threshold"
+          }
+        },
+        "required": [
+          "planet_name",
+          "rank",
+          "priority_score"
+        ],
+        "title": "RecommendationResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WaterfallItem": {
+        "properties": {
+          "abs_importance": {
+            "description": "Absolute Linear SHAP magnitude (|\u0394 log-odds|)",
+            "title": "Abs Importance",
+            "type": "number"
+          },
+          "description": {
+            "description": "Physical domain description",
+            "title": "Description",
+            "type": "string"
+          },
+          "direction": {
+            "description": "'positive' driver or 'negative' barrier",
+            "title": "Direction",
+            "type": "string"
+          },
+          "display_name": {
+            "description": "Human-readable physical feature title",
+            "title": "Display Name",
+            "type": "string"
+          },
+          "feature": {
+            "description": "Machine learning feature identifier",
+            "title": "Feature",
+            "type": "string"
+          },
+          "raw_value": {
+            "description": "Formatted physical value with units",
+            "title": "Raw Value",
+            "type": "string"
+          },
+          "score_impact": {
+            "description": "Calibrated priority score impact (points)",
+            "title": "Score Impact",
+            "type": "number"
+          },
+          "shap_value": {
+            "description": "Linear SHAP contribution in log-odds margin space (\u0394 log-odds)",
+            "title": "Shap Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "display_name",
+          "description",
+          "raw_value",
+          "shap_value",
+          "score_impact",
+          "direction",
+          "abs_importance"
+        ],
+        "title": "WaterfallItem",
+        "type": "object"
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Root"
+      }
+    },
+    "/api/v1/analysis": {
+      "get": {
+        "description": "Get overall analysis and population statistics via vectorized DuckDB aggregations.",
+        "operationId": "get_analysis_api_v1_analysis_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Analysis",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/anomaly-pca": {
+      "get": {
+        "description": "Get PCA data for anomaly visualization from in-memory preloaded artifact.\n\nReturns 2D PCA projection of exoplanet features along with\nanomaly scores and other metadata for visualization.",
+        "operationId": "get_anomaly_pca_api_v1_anomaly_pca_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyPCAResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Anomaly Pca",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/evaluation/benchmark": {
+      "get": {
+        "description": "Get offline ML ranking evaluation benchmark leaderboard and metrics from in-memory artifact.\n\nThe report compares ranking models and baselines against the artifact's JWST target labels. Those labels\nare NOT human-verified (see reports/LABEL_REVIEW.md), so every metric is provisional.",
+        "operationId": "get_evaluation_benchmark_api_v1_evaluation_benchmark_get",
+        "parameters": [
+          {
+            "description": "Dataset split to evaluate: 'test' (out-of-time >=2022) or 'val' (2018-2021)",
+            "in": "query",
+            "name": "split",
+            "required": false,
+            "schema": {
+              "default": "test",
+              "description": "Dataset split to evaluate: 'test' (out-of-time >=2022) or 'val' (2018-2021)",
+              "pattern": "^(test|val)$",
+              "title": "Split",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Evaluation Benchmark",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/explain/{planet_name}": {
+      "get": {
+        "description": "Compute exact Linear SHAP feature attribution waterfall and ranking drivers for an individual exoplanet.\n\nGuarantees the mathematical conservation invariant: sum(phi_i) + base_margin = predicted_margin.",
+        "operationId": "get_planet_explanation_api_v1_explain__planet_name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planet_name",
+            "required": true,
+            "schema": {
+              "title": "Planet Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanetExplanationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Planet Explanation",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/methodology/weights": {
+      "get": {
+        "description": "Retrieve domain astrophysical heuristic weighting formulation from priority_scorer.py config.",
+        "operationId": "get_methodology_weights_api_v1_methodology_weights_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodologyWeightsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Methodology Weights",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/models/ltr/feature-importance": {
+      "get": {
+        "description": "Get ranked feature importances for the supervised ranking model (for the logistic regression: standardized coefficients).",
+        "operationId": "get_ltr_feature_importance_api_v1_models_ltr_feature_importance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Ltr Feature Importance",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/models/ltr/info": {
+      "get": {
+        "description": "Get the supervised ranking model's metadata, hyperparameters and benchmarks from the artifact manifest.",
+        "operationId": "get_ltr_info_api_v1_models_ltr_info_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Ltr Info",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/models/registry/active": {
+      "get": {
+        "description": "Get full metadata, provenance, and SHA256 integrity checksums\nfor the currently deployed production model.",
+        "operationId": "get_active_model_version_api_v1_models_registry_active_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Active Model Version",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/models/registry/compare": {
+      "get": {
+        "description": "Compare offline evaluation metrics (NDCG@10, MAP, PR-AUC), training configs,\nand dataset sizes between two registered model versions.",
+        "operationId": "compare_model_versions_api_v1_models_registry_compare_get",
+        "parameters": [
+          {
+            "description": "First version tag (candidate)",
+            "in": "query",
+            "name": "version_a",
+            "required": true,
+            "schema": {
+              "description": "First version tag (candidate)",
+              "title": "Version A",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Second version tag (baseline)",
+            "in": "query",
+            "name": "version_b",
+            "required": true,
+            "schema": {
+              "description": "Second version tag (baseline)",
+              "title": "Version B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Model Versions",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/models/registry/validate/{version}": {
+      "get": {
+        "description": "Perform cryptographic integrity validation on serialized model and parquet catalog artifacts\nfor a given version. Detects file tampering or silent disk corruption.",
+        "operationId": "validate_model_integrity_api_v1_models_registry_validate__version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate Model Integrity",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/models/registry/versions": {
+      "get": {
+        "description": "List all model versions tracked in the Model Registry,\nincluding their deployment status, offline evaluation metrics, and registration date.",
+        "operationId": "list_registered_versions_api_v1_models_registry_versions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Registered Versions",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/planets": {
+      "get": {
+        "description": "Get list of exoplanets with priority scores via vectorized DuckDB engine.\n\nExecutes parameterized SQL with predicate pushdown over Parquet storage.",
+        "operationId": "get_planets_api_v1_planets_get",
+        "parameters": [
+          {
+            "description": "Maximum number of planets to return",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Maximum number of planets to return",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of planets to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of planets to skip",
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Minimum priority score filter",
+            "in": "query",
+            "name": "min_priority",
+            "required": false,
+            "schema": {
+              "default": 0.0,
+              "description": "Minimum priority score filter",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "title": "Min Priority",
+              "type": "number"
+            }
+          },
+          {
+            "description": "Maximum priority score filter",
+            "in": "query",
+            "name": "max_priority",
+            "required": false,
+            "schema": {
+              "default": 100.0,
+              "description": "Maximum priority score filter",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "title": "Max Priority",
+              "type": "number"
+            }
+          },
+          {
+            "description": "Planet name substring (literal, no wildcards)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Planet name substring (literal, no wildcards)",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Filter by habitable zone status (Inside HZ, Near HZ, Outside HZ)",
+            "in": "query",
+            "name": "hz_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by habitable zone status (Inside HZ, Near HZ, Outside HZ)",
+              "title": "Hz Status"
+            }
+          },
+          {
+            "description": "Ranking scheme: 'priority' (default, Supervised ML) or 'heuristic'",
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "default": "priority",
+              "description": "Ranking scheme: 'priority' (default, Supervised ML) or 'heuristic'",
+              "pattern": "^(priority|heuristic|ml)$",
+              "title": "Sort By",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanetResponse"
+                  },
+                  "title": "Response Get Planets Api V1 Planets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Planets",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/planets/compare-explain": {
+      "get": {
+        "description": "Differential Linear SHAP attribution: explains ranking differentials between two planets.\n\nComputes Delta_phi_i = phi_i(A) - phi_i(B) to isolate why Planet A ranks higher or lower than Planet B.",
+        "operationId": "get_comparison_explanation_api_v1_planets_compare_explain_get",
+        "parameters": [
+          {
+            "description": "Target name of first exoplanet",
+            "in": "query",
+            "name": "planet_a",
+            "required": true,
+            "schema": {
+              "description": "Target name of first exoplanet",
+              "title": "Planet A",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Target name of second exoplanet",
+            "in": "query",
+            "name": "planet_b",
+            "required": true,
+            "schema": {
+              "description": "Target name of second exoplanet",
+              "title": "Planet B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonExplanationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Comparison Explanation",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/planets/{planet_name}": {
+      "get": {
+        "description": "Get detailed information for a specific exoplanet via DuckDB.\n\nCase-insensitive exact match (hyphens and spaces are interchangeable).",
+        "operationId": "get_planet_details_api_v1_planets__planet_name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planet_name",
+            "required": true,
+            "schema": {
+              "title": "Planet Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanetDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Planet Details",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/planets/{planet_name}/explain": {
+      "get": {
+        "description": "Compute exact Linear SHAP feature attribution waterfall and ranking drivers for an individual exoplanet.\n\nGuarantees the mathematical conservation invariant: sum(phi_i) + base_margin = predicted_margin.",
+        "operationId": "get_planet_explanation_api_v1_planets__planet_name__explain_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planet_name",
+            "required": true,
+            "schema": {
+              "title": "Planet Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanetExplanationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Planet Explanation",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/recommendations": {
+      "get": {
+        "description": "Get prioritized target recommendations with plain-English scientific justifications.\nFilters out already-observed JWST targets by default and supports size class sub-filtering.",
+        "operationId": "get_recommendations_api_v1_recommendations_get",
+        "parameters": [
+          {
+            "description": "Exclude planets already observed by JWST",
+            "in": "query",
+            "name": "exclude_observed",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Exclude planets already observed by JWST",
+              "title": "Exclude Observed",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Filter by size class: terrestrial, small_sub_neptune, large_sub_neptune, gas_giant",
+            "in": "query",
+            "name": "size_class",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by size class: terrestrial, small_sub_neptune, large_sub_neptune, gas_giant",
+              "title": "Size Class"
+            }
+          },
+          {
+            "description": "Maximum recommendations to return",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "description": "Maximum recommendations to return",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Offset for pagination",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Offset for pagination",
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecommendationResponse"
+                  },
+                  "title": "Response Get Recommendations Api V1 Recommendations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Recommendations",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/system/latency-benchmark": {
+      "get": {
+        "description": "Time a fixed set of in-process DuckDB queries, one after another (not an HTTP or concurrency measurement).",
+        "operationId": "get_latency_benchmark_api_v1_system_latency_benchmark_get",
+        "parameters": [
+          {
+            "description": "Number of query iterations to benchmark",
+            "in": "query",
+            "name": "iterations",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Number of query iterations to benchmark",
+              "maximum": 500,
+              "minimum": 10,
+              "title": "Iterations",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Latency Benchmark",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/top-targets": {
+      "get": {
+        "description": "Get top priority targets via vectorized DuckDB index scan.\nMain ranking defaults to unobserved candidate targets only.",
+        "operationId": "get_top_targets_api_v1_top_targets_get",
+        "parameters": [
+          {
+            "description": "Maximum number of top targets to return",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Maximum number of top targets to return",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Minimum priority score threshold",
+            "in": "query",
+            "name": "min_priority",
+            "required": false,
+            "schema": {
+              "default": 0.0,
+              "description": "Minimum priority score threshold",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "title": "Min Priority",
+              "type": "number"
+            }
+          },
+          {
+            "description": "Ranking scheme: 'priority' (default, Supervised ML) or 'heuristic'",
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "default": "priority",
+              "description": "Ranking scheme: 'priority' (default, Supervised ML) or 'heuristic'",
+              "pattern": "^(priority|heuristic|ml)$",
+              "title": "Sort By",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exclude planets already in an approved JWST transmission program",
+            "in": "query",
+            "name": "exclude_observed",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Exclude planets already in an approved JWST transmission program",
+              "title": "Exclude Observed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanetResponse"
+                  },
+                  "title": "Response Get Top Targets Api V1 Top Targets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Top Targets",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/api/v1/validation/known-targets": {
+      "get": {
+        "description": "Validation view: where planets labelled as JWST targets land, using out-of-fold ranks only.\n\nThe labels are not human-verified (see reports/LABEL_REVIEW.md).",
+        "operationId": "get_known_jwst_targets_api_v1_validation_known_targets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanetResponse"
+                  },
+                  "title": "Response Get Known Jwst Targets Api V1 Validation Known Targets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Known Jwst Targets",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Liveness probe: verifies process is alive and returns basic service status.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/metrics": {
+      "get": {
+        "description": "Lightweight operational metrics endpoint for monitoring dashboards.\nReturns subsystem health, artifact metadata, and model registry summary.",
+        "operationId": "metrics_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Metrics"
+      }
+    },
+    "/ready": {
+      "get": {
+        "description": "Readiness probe: verifies that the artifact version is loaded into memory,\nDuckDB can execute queries, and the ML subsystems are ready to serve traffic.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready"
+      }
+    }
+  }
+}
