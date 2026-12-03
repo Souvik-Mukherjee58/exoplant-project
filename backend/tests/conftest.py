@@ -19,6 +19,10 @@ _fixture_ref = Path(__file__).resolve().parent / "fixtures" / "fixture_jwst_refe
 if _fixture_ref.exists():
     os.environ["JWST_TARGETS_PATH"] = str(_fixture_ref)
 
+# The latency benchmark endpoint is off by default (it lets any caller run up to 500 queries); the endpoint tests
+# need it. Read at import, so it is set before the app is.
+os.environ.setdefault("ENABLE_BENCHMARK_ENDPOINT", "true")
+
 from app.config import settings  # noqa: E402
 from app.ml import ground_truth  # noqa: E402
 
