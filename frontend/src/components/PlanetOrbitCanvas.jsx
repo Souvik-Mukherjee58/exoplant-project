@@ -96,6 +96,8 @@ const PlanetOrbitCanvas = ({
   const [rotationSpeed] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  // A browser without a 2D canvas context gets a text fallback; the rest of the component still works.
+  const [canvasUnavailable, setCanvasUnavailable] = useState(false);
   const rotationAngleRef = useRef(0);
   const cloudAngleRef = useRef(0);
   const transitAngleRef = useRef(0);
@@ -150,6 +152,10 @@ const PlanetOrbitCanvas = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      setCanvasUnavailable(true);
+      return undefined;
+    }
     let animationFrameId;
 
     // Canvas coordinate centers
@@ -414,11 +420,20 @@ const PlanetOrbitCanvas = ({
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       >
-        <canvas
-          ref={canvasRef}
-          style={{ width: `${size}px`, height: `${size}px` }}
-          className="transition-transform duration-300 group-hover:scale-105"
-        />
+        {canvasUnavailable ? (
+          <div
+            style={{ width: `${size}px`, height: `${size}px` }}
+            className="flex items-center justify-center p-6 text-center font-mono text-xs text-exosignal-text-muted"
+          >
+            Orbit view unavailable: this browser cannot draw the planet canvas.
+          </div>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            style={{ width: `${size}px`, height: `${size}px` }}
+            className="transition-transform duration-300 group-hover:scale-105"
+          />
+        )}
 
         {/* Floating Planetary HUD Badge - positioned cleanly in top-left */}
         {!isCompact && (
@@ -443,11 +458,13 @@ const PlanetOrbitCanvas = ({
       </div>
 
       {/* Dedicated hint text completely separated below the canvas container - no overlap at 1440px or 390px */}
-      <div className="w-full text-center mt-2 pointer-events-none">
-        <span className="inline-block bg-space-inset text-exosignal-cyan font-mono text-[10px] px-3 py-1 rounded-full border border-exosignal-cyan/30 shadow-neon-cyan">
-          ✦ Drag to rotate 3D exoplanet ✦
-        </span>
-      </div>
+      {!canvasUnavailable && (
+        <div className="w-full text-center mt-2 pointer-events-none">
+          <span className="inline-block bg-space-inset text-exosignal-cyan font-mono text-[10px] px-3 py-1 rounded-full border border-exosignal-cyan/30 shadow-neon-cyan">
+            ✦ Drag to rotate 3D exoplanet ✦
+          </span>
+        </div>
+      )}
 
       {/* Preset Target Selector Pills & Rotation Speed */}
       {showControls && (
