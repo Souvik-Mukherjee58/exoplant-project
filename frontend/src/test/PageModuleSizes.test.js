@@ -2,14 +2,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Pages and their feature components stay small: the six big pages were 500-800 lines each before they were split.
+// Pages and their feature components stay small: the eight big pages were 290-800 lines each before they were split.
+// The limit has no exceptions: no list of pages, and no per-file override, may exempt a file from it.
 const SRC = resolve(__dirname, '..');
 const ROOTS = ['pages', 'features'];
 const MAX_LINES = 250;
-
-// TEMPORARY: the pages that have not been split yet (the six big pages, then Compare and Methodology). This list must be empty when the page split is done; each
-// split removes its page from it. A page left here is allowed to exceed the limit, nothing else is.
-const TEMPORARY_EXCEPTIONS = [];
 
 const sourceFiles = (dir) => {
   if (!existsSync(dir)) return [];
@@ -30,19 +27,16 @@ describe('page and feature file sizes', () => {
   });
 
   it.each(files)('$name stays within the line limit', ({ path, name }) => {
-    if (TEMPORARY_EXCEPTIONS.includes(name)) return;
     const lines = readFileSync(path, 'utf-8').split('\n').length;
     expect(lines, `${name} has ${lines} lines (limit ${MAX_LINES})`).toBeLessThanOrEqual(MAX_LINES);
   });
 
-  it('lists only pages that exist and still need splitting', () => {
-    TEMPORARY_EXCEPTIONS.forEach((name) => {
-      const file = files.find((f) => f.name === name);
-      expect(file, `${name} is listed but does not exist`).toBeDefined();
-      const lines = readFileSync(file.path, 'utf-8').split('\n').length;
-      expect(lines, `${name} is within the limit: remove it from the list`).toBeGreaterThan(
-        MAX_LINES
-      );
-    });
+  it('has no exception list or per-file override', () => {
+    // The pattern is a regular expression so that this file does not match itself.
+    const exemption =
+      /\b(?:[A-Z_]*(?:EXCEPTION|ALLOW|IGNORE|SKIP|EXEMPT|WAIVER)[A-Z_]*|\w*(?:exceptions|allowlist|ignored|exempt)\w*)\s*=\s*\[/i;
+    const source = readFileSync(__filename, 'utf-8');
+    expect(source).not.toMatch(exemption);
+    expect(source).not.toMatch(/\.includes\(name\)\)\s*return/);
   });
 });
