@@ -10,7 +10,6 @@ const MAX_LINES = 250;
 // TEMPORARY: the pages that have not been split yet (the six big pages, then Compare and Methodology). This list must be empty when the page split is done; each
 // split removes its page from it. A page left here is allowed to exceed the limit, nothing else is.
 const TEMPORARY_EXCEPTIONS = [
-  'pages/ModelRegistry.jsx',
   'pages/PlanetDetail.jsx',
   'pages/Home.jsx',
   'pages/Analytics.jsx',

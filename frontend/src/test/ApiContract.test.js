@@ -1,10 +1,22 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { productionMetrics } from '../pages/Home';
 
 // Checks against the repository's real files instead of hand-written mocks.
 const root = resolve(__dirname, '../../..');
+
+// The pages and the feature components that were split out of them: what a page asks of the API may sit in either.
+const sourcesUnder = (...dirs) =>
+  dirs.flatMap((dir) =>
+    readdirSync(dir).flatMap((name) => {
+      const path = resolve(dir, name);
+      if (statSync(path).isDirectory()) return sourcesUnder(path);
+      return /\.jsx?$/.test(name) ? [readFileSync(path, 'utf-8')] : [];
+    })
+  );
+const pageAndFeatureSources = () =>
+  sourcesUnder(resolve(__dirname, '../pages'), resolve(__dirname, '../features'));
 
 describe('contract with the backend', () => {
   it('reads the metrics of the served report', () => {
@@ -61,7 +73,7 @@ describe('contract with the backend', () => {
     const sent = [...body.slice(0, body.indexOf('    def close')).matchAll(/"(\w+)":/g)].map(
       (m) => m[1]
     );
-    const page = readFileSync(resolve(__dirname, '../pages/ModelRegistry.jsx'), 'utf-8');
+    const page = pageAndFeatureSources().join('\n');
     const read = [...page.matchAll(/latencyBench\.(\w+)/g)].map((m) => m[1]);
     expect(read).toContain('p50_ms');
     expect(read.filter((field) => !sent.includes(field))).toEqual([]);
@@ -75,11 +87,8 @@ describe('contract with the backend', () => {
     const limit = spec.paths['/api/v1/planets'].get.parameters.find((p) => p.name === 'limit');
     const max = limit.schema.maximum;
     expect(max).toBeGreaterThan(0);
-    const pages = resolve(__dirname, '../pages');
-    const asked = readdirSync(pages).flatMap((f) =>
-      [...readFileSync(resolve(pages, f), 'utf-8').matchAll(/(?:limit: |MAX_ROWS = )(\d+)/g)].map(
-        (m) => Number(m[1])
-      )
+    const asked = pageAndFeatureSources().flatMap((source) =>
+      [...source.matchAll(/(?:limit: |MAX_ROWS = )(\d+)/g)].map((m) => Number(m[1]))
     );
     expect(asked.length).toBeGreaterThan(0);
     expect(Math.max(...asked)).toBeLessThanOrEqual(max);
