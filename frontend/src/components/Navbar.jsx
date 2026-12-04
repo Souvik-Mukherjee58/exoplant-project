@@ -1,69 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useFavorites } from '../context/FavoritesContext';
-import { healthApi } from '../services/api';
 import QuickSearchModal from './QuickSearchModal';
-
-const NAV_ITEMS = [
-  { path: '/', label: 'Home', icon: '🌌' },
-  { path: '/explorer', label: 'Explorer', icon: '🪐' },
-  { path: '/top-targets', label: 'Top Targets', icon: '🏆' },
-  { path: '/compare', label: 'Compare', icon: '⚡' },
-  { path: '/analytics', label: 'Analytics', icon: '📊' },
-  { path: '/registry', label: 'Model Registry', icon: '🛡️' },
-  { path: '/methodology', label: 'Methodology', icon: '🔬' },
-];
-
-// The API status chip. Below the xl breakpoint the desktop group is hidden, so the mobile drawer shows it as well.
-const StatusChip = ({ ok, textClass }) => (
-  <div
-    className="glass-pill text-xs font-mono text-exosignal-text-secondary"
-    aria-label="API status"
-  >
-    <span className={`pulsing-dot ${ok ? 'emerald' : 'cyan'}`}></span>
-    <span className={textClass}>{ok ? 'API online' : 'API unknown'}</span>
-  </div>
-);
+import { NAV_ITEMS } from './navbar/navItems';
+import StatusChip from './navbar/StatusChip';
+import { useQuickSearchShortcuts } from './navbar/useQuickSearchShortcuts';
+import { useSystemStatus } from './navbar/useSystemStatus';
+import MobileDrawer from './navbar/MobileDrawer';
 
 const Navbar = () => {
   const location = useLocation();
   const { favorites } = useFavorites();
-  const [systemStatus, setSystemStatus] = useState({ ok: false, version: 'checking' });
+  const systemStatus = useSystemStatus();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
 
   // Global keyboard shortcut: Ctrl+K or / to open Quick Search
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      const activeTag = document.activeElement?.tagName?.toLowerCase();
-      if (activeTag === 'input' || activeTag === 'textarea') return;
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setQuickSearchOpen(true);
-      } else if (e.key === '/') {
-        e.preventDefault();
-        setQuickSearchOpen(true);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  useEffect(() => {
-    healthApi
-      .check()
-      .then((res) => {
-        if (res) {
-          setSystemStatus({
-            ok: res.status === 'ok',
-            version: res.artifact_version || 'unknown',
-          });
-        }
-      })
-      .catch(() => setSystemStatus({ ok: false, version: 'offline' }));
-  }, []);
+  useQuickSearchShortcuts(setQuickSearchOpen);
 
   return (
     <header className="sticky top-0 z-50 backdrop-blur-md bg-space-overlay border-b border-exosignal-cyan/20 shadow-2xl">
@@ -242,32 +195,12 @@ const Navbar = () => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="xl:hidden border-t border-exosignal-cyan/20 bg-space-inset px-4 pt-3 pb-4 space-y-2">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 rounded-lg text-sm font-medium ${
-                location.pathname === item.path
-                  ? 'bg-exosignal-cyan/20 text-exosignal-cyan font-bold'
-                  : 'text-exosignal-text hover:bg-space-card'
-              }`}
-            >
-              {item.icon} {item.label}
-            </Link>
-          ))}
-          <Link
-            to="/favorites"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-sm font-medium text-amber-300 hover:bg-space-card"
-          >
-            ★ Watchlist ({favorites?.length || 0})
-          </Link>
-          <div className="px-3 pt-1">
-            <StatusChip ok={systemStatus.ok} textClass="text-exosignal-cyan" />
-          </div>
-        </div>
+        <MobileDrawer
+          location={location}
+          favorites={favorites}
+          systemStatus={systemStatus}
+          setMobileMenuOpen={setMobileMenuOpen}
+        />
       )}
 
       {/* Quick Search Modal */}
