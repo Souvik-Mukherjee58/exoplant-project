@@ -48,12 +48,23 @@ const { default: Home } = await import('../pages/Home');
 const { FavoritesProvider } = await import('../context/FavoritesContext');
 const { MemoryRouter } = await import('react-router-dom');
 
+// The mocked chunks throw on purpose. React re-throws a render error through a DOM event in development, jsdom reports
+// that as an uncaught window error and the test runner prints it, which looked like 14 broken mocks on a green run.
+// Only that one expected error is marked as handled; any other uncaught error is still reported.
+const isExpectedChunkFailure = (event) =>
+  [event.error, event.error?.cause].some((error) => error?.message === CHUNK_ERROR);
+const markExpectedFailureHandled = (event) => {
+  if (isExpectedChunkFailure(event)) event.preventDefault();
+};
+
 let consoleError;
 beforeEach(() => {
+  window.addEventListener('error', markExpectedFailureHandled);
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   reloadPage.mockClear();
 });
 afterEach(() => {
+  window.removeEventListener('error', markExpectedFailureHandled);
   cleanup();
   consoleError.mockRestore();
 });
