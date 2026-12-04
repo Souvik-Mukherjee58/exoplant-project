@@ -113,6 +113,23 @@ describe('TopTargets: loading, error and empty states', () => {
     expect(screen.queryByRole('heading', { name: 'Highest Ranked: First Three' })).toBeNull();
   });
 
+  it('shows the loading message outside the table, which is hidden on phones', () => {
+    planetsApi.getTopTargets.mockReturnValue(pending());
+    renderPage(<TopTargets />);
+    const message = screen.getByText(/Retrieving target rankings from DuckDB engine/);
+    expect(message.closest('table')).toBeNull();
+    expect(message.closest('.hidden')).toBeNull();
+  });
+
+  it('shows the loading message again, in place of the rows, while another limit loads', async () => {
+    // Current behaviour, kept: the rows are not held on screen while a new request is pending.
+    await openTopTargets();
+    planetsApi.getTopTargets.mockReturnValue(pending());
+    fireEvent.click(screen.getByRole('button', { name: 'Display top 10 targets' }));
+    expect(await screen.findByText(/Retrieving target rankings/)).toBeInTheDocument();
+    expect(screen.queryAllByRole('link', { name: 'SYN-1 b' })).toHaveLength(0);
+  });
+
   it('shows the error with a Retry Query button', async () => {
     planetsApi.getTopTargets.mockRejectedValue(new Error('network down'));
     renderPage(<TopTargets />);
@@ -219,6 +236,7 @@ describe('TopTargets: interactions', () => {
     await openTopTargets();
     fireEvent.click(screen.getByRole('button', { name: /Labelled JWST Targets/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Retry Query' }));
+    await screen.findByRole('table');
     expect(await within(table()).findByRole('link', { name: 'SYN-8 b' })).toBeInTheDocument();
     expect(screen.queryByText(/Failed to load targets/)).toBeNull();
     expect(planetsApi.getKnownTargets).toHaveBeenCalledTimes(2);

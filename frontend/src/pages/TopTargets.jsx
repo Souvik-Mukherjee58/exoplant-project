@@ -8,6 +8,7 @@ import TsmChart from '../features/top-targets/TsmChart';
 import LeaderboardCards from '../features/top-targets/LeaderboardCards';
 import LeaderboardTable from '../features/top-targets/LeaderboardTable';
 import LoadError from '../features/top-targets/LoadError';
+import LoadingBlock from '../features/top-targets/LoadingBlock';
 
 const TopTargets = () => {
   const {
@@ -98,27 +99,26 @@ const TopTargets = () => {
             </span>
           </div>
 
-          {/* The failure is shown outside the table so that phones, which hide it, see it too */}
+          {/* The failure and the loading indicator sit outside the table so that phones, which hide it, see them too */}
           {error ? (
             <LoadError error={error} onRetry={retry} />
+          ) : loading ? (
+            <LoadingBlock />
           ) : (
             <>
               {/* Cards on small screens: the 11-column table does not fit a phone */}
-              {!loading && (
-                <LeaderboardCards
-                  activePlanets={activePlanets}
-                  activeTab={activeTab}
-                  includeObserved={includeObserved}
-                  isFavorite={isFavorite}
-                  toggleFavorite={toggleFavorite}
-                />
-              )}
+              <LeaderboardCards
+                activePlanets={activePlanets}
+                activeTab={activeTab}
+                includeObserved={includeObserved}
+                isFavorite={isFavorite}
+                toggleFavorite={toggleFavorite}
+              />
 
               <LeaderboardTable
                 activePlanets={activePlanets}
                 activeTab={activeTab}
                 includeObserved={includeObserved}
-                loading={loading}
                 isFavorite={isFavorite}
                 toggleFavorite={toggleFavorite}
               />
