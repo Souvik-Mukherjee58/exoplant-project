@@ -12,7 +12,7 @@ import {
 import { pending, renderPage } from './pageTestKit';
 
 // Characterization of the ModelRegistry page. All data is SYNTHETIC (see fixture_pages.js): no registry entry here
-// belongs to a real build. This page has no error state of its own: a failed load leaves the page without data.
+// belongs to a real build.
 
 const { registryApi, systemApi } = vi.hoisted(() => ({
   registryApi: {
@@ -101,13 +101,47 @@ describe('ModelRegistry: loading and failed loads', () => {
     expect(screen.getByText('Loading Model Registry & Lineage Data...')).toBeInTheDocument();
   });
 
-  it('keeps the page and shows no deployment when the registry cannot be read', async () => {
+  it('shows an error with a Retry Registry button when the version list cannot be read', async () => {
     registryApi.getVersions.mockRejectedValue(httpError(500));
     registryApi.getActive.mockRejectedValue(httpError(500));
+    renderPage(<ModelRegistry />);
+    expect(await screen.findByText('Failed to load model registry')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry Registry' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  });
+
+  it('shows the error when only the version list fails', async () => {
+    registryApi.getVersions.mockRejectedValue(httpError(500));
+    renderPage(<ModelRegistry />);
+    expect(await screen.findByText('Failed to load model registry')).toBeInTheDocument();
+  });
+
+  it('loads the registry again, both requests, when Retry Registry is clicked', async () => {
+    registryApi.getVersions
+      .mockRejectedValueOnce(httpError(500))
+      .mockResolvedValue(REGISTRY_VERSIONS);
+    registryApi.getActive.mockRejectedValueOnce(httpError(500)).mockResolvedValue(REGISTRY_ACTIVE);
+    renderPage(<ModelRegistry />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Registry' }));
+    expect(await screen.findByRole('heading', { name: 'syn-v2' })).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load model registry')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry Registry' })).toBeNull();
+    expect(registryApi.getVersions).toHaveBeenCalledTimes(2);
+    expect(registryApi.getActive).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists the builds and says the active version is unavailable when only that request fails', async () => {
+    registryApi.getActive.mockRejectedValue(httpError(500));
     await openRegistry();
+    expect(screen.getByText('Active version unavailable.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'syn-v2' })).toBeNull();
     tab(/Lineage Catalog/);
-    expect(screen.getByText('0 Registered Builds')).toBeInTheDocument();
+    expect(screen.getByText('2 Registered Builds')).toBeInTheDocument();
+  });
+
+  it('does not say the active version is unavailable when it loads', async () => {
+    await openRegistry();
+    expect(screen.queryByText('Active version unavailable.')).toBeNull();
   });
 });
 

@@ -3,7 +3,7 @@ import SectionDivider from '../../components/SectionDivider';
 import { recorded, valueSize, metricNote } from './format';
 
 /** Section 01: the active model deployment and its recorded metrics. */
-const ActiveDeployment = ({ activeVersionData }) => (
+const ActiveDeployment = ({ activeVersionData, activeUnavailable }) => (
   <div className="space-y-4">
     <SectionDivider
       number="01"
@@ -12,6 +12,10 @@ const ActiveDeployment = ({ activeVersionData }) => (
       badge="ACTIVE MODEL"
       accent="cyan"
     />
+
+    {activeUnavailable && (
+      <p className="text-xs font-mono text-amber-400">Active version unavailable.</p>
+    )}
 
     {activeVersionData && (
       <div className="divided-compartment">

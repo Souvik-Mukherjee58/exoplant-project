@@ -12,6 +12,9 @@ const ModelRegistry = () => {
     registryData,
     activeVersionData,
     loading,
+    loadFailed,
+    activeUnavailable,
+    fetchRegistryData,
     validationResult,
     validating,
     comparison,
@@ -38,6 +41,17 @@ const ModelRegistry = () => {
         <p className="font-mono text-sm text-exosignal-text-muted">
           Loading Model Registry & Lineage Data...
         </p>
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="glass-panel p-8 text-center text-rose-400 font-mono text-xs space-y-3">
+        <p>Failed to load model registry</p>
+        <button onClick={() => fetchRegistryData()} className="btn-secondary-glass text-xs">
+          Retry Registry
+        </button>
       </div>
     );
   }
@@ -91,7 +105,10 @@ const ModelRegistry = () => {
 
       {/* SECTION 1: Active Model Deployment */}
       {(showAll || activeTab === 'overview') && (
-        <ActiveDeployment activeVersionData={activeVersionData} />
+        <ActiveDeployment
+          activeVersionData={activeVersionData}
+          activeUnavailable={activeUnavailable}
+        />
       )}
 
       {/* SECTION 2: Registered Versions Table */}

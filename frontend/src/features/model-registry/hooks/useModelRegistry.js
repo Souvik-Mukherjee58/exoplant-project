@@ -6,6 +6,9 @@ export const useModelRegistry = () => {
   const [registryData, setRegistryData] = useState(null);
   const [activeVersionData, setActiveVersionData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Only the active-version request failed: the version list is still shown, with a note.
+  const [activeUnavailable, setActiveUnavailable] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
   const [validating, setValidating] = useState(false);
   const [comparison, setComparison] = useState(null);
@@ -25,11 +28,16 @@ export const useModelRegistry = () => {
 
   const fetchRegistryData = async () => {
     setLoading(true);
+    setLoadFailed(false);
+    setActiveUnavailable(false);
     try {
       const [versionsRes, activeRes] = await Promise.all([
         registryApi.getVersions().catch(() => null),
         registryApi.getActive().catch(() => null),
       ]);
+      // The version list is the page's main content: without it the page shows an error with a Retry.
+      setLoadFailed(!versionsRes);
+      setActiveUnavailable(Boolean(versionsRes) && !activeRes);
       if (versionsRes) {
         setRegistryData(versionsRes);
         if (versionsRes.versions && versionsRes.versions.length >= 2) {
@@ -45,6 +53,7 @@ export const useModelRegistry = () => {
       }
     } catch (err) {
       console.error('Error fetching model registry:', err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -99,6 +108,9 @@ export const useModelRegistry = () => {
     registryData,
     activeVersionData,
     loading,
+    loadFailed,
+    activeUnavailable,
+    fetchRegistryData,
     validationResult,
     validating,
     comparison,
