@@ -6,7 +6,7 @@ import { usePlanets } from '../../../hooks/usePlanets';
 export const useCompareSelection = () => {
   const [searchParams] = useSearchParams();
   const planetsParams = useMemo(() => ({ limit: 500 }), []);
-  const { planets: availablePlanets } = usePlanets(planetsParams);
+  const { planets: availablePlanets, error, refetch } = usePlanets(planetsParams);
   const [selectedPlanets, setSelectedPlanets] = useState([]);
   const [selectorSearch, setSelectorSearch] = useState('');
 
@@ -63,6 +63,8 @@ export const useCompareSelection = () => {
   }, [availablePlanets, selectorSearch]);
 
   return {
+    error,
+    refetch,
     selectedPlanets,
     selectorSearch,
     setSelectorSearch,

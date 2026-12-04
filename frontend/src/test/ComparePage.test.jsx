@@ -5,8 +5,8 @@ import Compare from '../pages/Compare';
 import { PLANETS } from './fixture_pages';
 import { pending, renderPage } from './pageTestKit';
 
-// Characterization of the Compare page. All data is SYNTHETIC (see fixture_pages.js). The page has no loading or
-// error screen of its own: until planets arrive, or when they cannot be loaded, it shows the empty selection.
+// Characterization of the Compare page. All data is SYNTHETIC (see fixture_pages.js). The page has no loading screen
+// of its own: until planets arrive it shows the empty selection. If they cannot be loaded it shows an error with a Retry.
 
 const { planetsApi } = vi.hoisted(() => ({ planetsApi: { getAll: vi.fn() } }));
 vi.mock('../services/api', () => ({ planetsApi }));
@@ -131,15 +131,30 @@ describe('Compare: without planets', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the empty selection, with no error message, when the catalogue fails', async () => {
-    // Current behaviour, fix pending: a failed load shows no error message and no way to retry.
+  it('shows an error with a Retry Catalog button when the catalogue fails', async () => {
     planetsApi.getAll.mockRejectedValue(new Error('network down'));
     renderPage(<Compare />, { path: '/compare', route: '/compare' });
     expect(
-      screen.getByRole('heading', { name: 'No Exoplanet Targets Selected' })
+      await screen.findByText('Failed to load catalog: Failed to load exoplanet data')
     ).toBeInTheDocument();
-    await vi.waitFor(() => expect(planetsApi.getAll).toHaveBeenCalled());
-    expect(screen.queryByText(/Failed/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry Catalog' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'No Exoplanet Targets Selected' })).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Multi-Target Comparative Analysis' })
+    ).toBeInTheDocument();
+  });
+
+  it('loads the catalogue when Retry Catalog is clicked after a failure', async () => {
+    planetsApi.getAll.mockRejectedValueOnce(new Error('network down')).mockResolvedValue(PLANETS);
+    renderPage(<Compare />, { path: '/compare', route: '/compare' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Catalog' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Side-by-side parameters' })
+    ).toBeInTheDocument();
+    targetCount(2);
+    expect(screen.queryByText(/Failed to load catalog/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry Catalog' })).toBeNull();
+    expect(planetsApi.getAll).toHaveBeenCalledTimes(2);
   });
 
   it('shows the empty selection for an empty catalogue', async () => {
