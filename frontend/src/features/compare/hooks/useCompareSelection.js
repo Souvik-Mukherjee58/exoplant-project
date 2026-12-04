@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePlanets } from '../../../hooks/usePlanets';
 
@@ -9,10 +9,18 @@ export const useCompareSelection = () => {
   const { planets: availablePlanets, error, refetch } = usePlanets(planetsParams);
   const [selectedPlanets, setSelectedPlanets] = useState([]);
   const [selectorSearch, setSelectorSearch] = useState('');
+  // The starting selection is applied once. A ref survives StrictMode's second run of the effect, so emptying the
+  // selection afterwards is respected instead of bringing the default pair back.
+  const startingSelectionApplied = useRef(false);
 
   // Handle URL query parameters (e.g. /compare?planet_a=TOI-700%20d&planet_b=TRAPPIST-1%20e)
   useEffect(() => {
-    if (availablePlanets && availablePlanets.length > 0 && selectedPlanets.length === 0) {
+    if (
+      availablePlanets &&
+      availablePlanets.length > 0 &&
+      selectedPlanets.length === 0 &&
+      !startingSelectionApplied.current
+    ) {
       const urlA = searchParams.get('planet_a');
       const urlB = searchParams.get('planet_b');
       const initial = [];
@@ -31,6 +39,7 @@ export const useCompareSelection = () => {
       }
 
       if (initial.length > 0) {
+        startingSelectionApplied.current = true;
         setSelectedPlanets(initial);
       } else {
         // Default to TOI-700 d and TRAPPIST-1 e if available
@@ -39,6 +48,7 @@ export const useCompareSelection = () => {
         const defaultB =
           availablePlanets.find((p) => p.planet_name === 'TRAPPIST-1 e') || availablePlanets[1];
         if (defaultA && defaultB) {
+          startingSelectionApplied.current = true;
           setSelectedPlanets([defaultA, defaultB]);
         }
       }

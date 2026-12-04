@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { StrictMode } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Compare from '../pages/Compare';
@@ -18,9 +18,21 @@ vi.mock('../components/DifferentialSHAPComparison', () => ({
   ),
 }));
 
-const openCompare = async (route = '/compare', planets = PLANETS) => {
+const openCompare = async (route = '/compare', planets = PLANETS, { strict = false } = {}) => {
   planetsApi.getAll.mockResolvedValue(planets);
-  renderPage(<Compare />, { path: '/compare', route });
+  renderPage(
+    strict ? (
+      <StrictMode>
+        <Compare />
+      </StrictMode>
+    ) : (
+      <Compare />
+    ),
+    {
+      path: '/compare',
+      route,
+    }
+  );
   await screen.findByRole('heading', { name: 'Side-by-side parameters' });
 };
 const listButton = (name) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
@@ -112,13 +124,46 @@ describe('Compare: choosing targets', () => {
     expect(screen.queryByText(/SHAP difference of/)).toBeNull();
   });
 
-  it('falls back to the first two planets when every target is removed', async () => {
-    await openCompare();
+  const removeBoth = () => {
     fireEvent.click(listButton('SYN-1 b'));
     fireEvent.click(listButton('SYN-2 b'));
-    // Current behaviour, fix pending: the page restores its default choice whenever the selection becomes empty.
+  };
+  const expectEmptyState = () => {
+    expect(
+      screen.getByRole('heading', { name: 'No Exoplanet Targets Selected' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/TARGETS$/)).toBeNull();
+    expect(screen.queryByText('Selected Targets:')).toBeNull();
+  };
+
+  it('shows the empty state when every target is removed', async () => {
+    await openCompare();
+    removeBoth();
+    expectEmptyState();
+  });
+
+  it('keeps the empty state, and does not bring the first two planets back, in StrictMode', async () => {
+    await openCompare('/compare', PLANETS, { strict: true });
     targetCount(2);
-    expect(screen.queryByRole('heading', { name: 'No Exoplanet Targets Selected' })).toBeNull();
+    removeBoth();
+    expectEmptyState();
+    await Promise.resolve(); // let any effect that would re-select settle
+    expectEmptyState();
+  });
+
+  it('applies the default pair on the first load in StrictMode', async () => {
+    await openCompare('/compare', PLANETS, { strict: true });
+    targetCount(2);
+    expect(screen.getByRole('link', { name: 'SYN-1 b' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'SYN-2 b' })).toBeInTheDocument();
+  });
+
+  it('lets a target be chosen again after the selection was emptied', async () => {
+    await openCompare();
+    removeBoth();
+    fireEvent.click(listButton('SYN-3 b'));
+    targetCount(1);
+    expect(screen.getByRole('link', { name: 'SYN-3 b' })).toBeInTheDocument();
   });
 });
 
