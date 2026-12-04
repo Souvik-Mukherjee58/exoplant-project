@@ -1,68 +1,26 @@
-import React, { useState, useMemo } from 'react';
-import { useAnalytics } from '../hooks/useAnalytics';
-import { useAnomalyPCA } from '../hooks/useAnalytics';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-  ScatterChart,
-  Scatter,
-} from 'recharts';
-import { formatPriority } from '../utils/formatters';
-import SectionDivider from '../components/SectionDivider';
+import React from 'react';
 import SegmentedTabs from '../components/SegmentedTabs';
-import { calculateHzPieData } from '../utils/hzDonut';
+import { useAnalyticsView } from '../features/analytics/hooks/useAnalyticsView';
+import AnalyticsHeader from '../features/analytics/AnalyticsHeader';
+import OverviewStats from '../features/analytics/OverviewStats';
+import ScoreHistogram from '../features/analytics/ScoreHistogram';
+import HabitabilitySection from '../features/analytics/HabitabilitySection';
+import PcaSection from '../features/analytics/PcaSection';
 
 const Analytics = () => {
-  const { stats, loading: statsLoading, error, refetch } = useAnalytics();
-  const { data: pcaData, loading: pcaLoading } = useAnomalyPCA();
-  const [activeTab, setActiveTab] = useState('overview');
-
-  // Real priority score histogram calculated from dataset
-  const priorityChartData = useMemo(() => {
-    if (stats?.priority_histogram && Array.isArray(stats.priority_histogram)) {
-      return stats.priority_histogram;
-    }
-    return [];
-  }, [stats?.priority_histogram]);
-
-  // Habitable zone status breakdown with uniform denominator and Insufficient data slice
-  const hzDistribution = useMemo(() => {
-    return calculateHzPieData(stats?.hz_distribution, stats?.total_planets);
-  }, [stats?.hz_distribution, stats?.total_planets]);
-
-  // Discovery methods breakdown
-  const discoveryDistribution = useMemo(() => {
-    if (!stats?.discovery_method_distribution) return [];
-    return Object.entries(stats.discovery_method_distribution)
-      .map(([method, count]) => ({ method, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 8);
-  }, [stats?.discovery_method_distribution]);
-
-  // PCA visualization points
-  const pcaChartPoints = useMemo(() => {
-    if (!pcaData?.planets || !Array.isArray(pcaData.planets)) return [];
-    return pcaData.planets.map((name, i) => ({
-      name,
-      x: pcaData.pca_x?.[i],
-      y: pcaData.pca_y?.[i],
-      anomaly: pcaData.anomaly_score?.[i] ?? null,
-      heuristic:
-        pcaData.target_priority_score?.[i] != null
-          ? Number(pcaData.target_priority_score[i].toFixed(1))
-          : null,
-      hz: pcaData.hz_status?.[i] ?? 'Unknown',
-    }));
-  }, [pcaData]);
+  const {
+    stats,
+    statsLoading,
+    pcaLoading,
+    error,
+    refetch,
+    activeTab,
+    setActiveTab,
+    priorityChartData,
+    hzDistribution,
+    discoveryDistribution,
+    pcaChartPoints,
+  } = useAnalyticsView();
 
   if (statsLoading || pcaLoading) {
     return (
@@ -124,21 +82,7 @@ const Analytics = () => {
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="border-b border-exosignal-cyan/20 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="text-xs font-mono text-exosignal-cyan uppercase tracking-wider font-bold mb-1">
-            Astronomical Population Analytics
-          </div>
-          <h1 className="text-3xl font-black text-white font-display">Exoplanet Population</h1>
-          <p className="text-sm text-exosignal-text-secondary mt-1 max-w-2xl">
-            Distributions, habitable zone representation, detection technique breakdowns, and
-            unsupervised anomaly clustering across the archive catalog.
-          </p>
-        </div>
-        <div className="text-xs font-mono text-exosignal-cyan bg-space-inset px-3 py-1.5 rounded-xl border border-exosignal-cyan/20">
-          Source: NASA Exoplanet Archive
-        </div>
-      </div>
+      <AnalyticsHeader />
 
       {/* Modular Tab Division Control */}
       <div>
@@ -147,380 +91,25 @@ const Analytics = () => {
 
       {/* SECTION 1: Summary Statistics Compartment */}
       {(showAll || activeTab === 'overview') && (
-        <div className="space-y-6">
-          <SectionDivider
-            number="01"
-            title="Catalogue overview"
-            subtitle="Summary statistics across the whole catalogue"
-            badge="VITAL STATS"
-            accent="cyan"
-          />
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            <div className="divided-compartment p-5">
-              <p className="text-[10px] font-mono text-exosignal-text-muted uppercase mb-1 font-semibold">
-                Total Catalog
-              </p>
-              <p className="text-2xl font-bold font-mono text-white">
-                {stats.total_planets?.toLocaleString()}
-              </p>
-              <span className="text-[10px] font-mono text-exosignal-cyan mt-1 block">
-                Targets Ingested
-              </span>
-            </div>
-            <div className="divided-compartment p-5">
-              <p className="text-[10px] font-mono text-exosignal-text-muted uppercase mb-1 font-semibold">
-                Heuristic Score Range
-              </p>
-              <p className="text-2xl font-bold font-mono text-exosignal-cyan">
-                {formatPriority(scoreStats.min)}–{formatPriority(scoreStats.max)}
-              </p>
-              <span className="text-[10px] font-mono text-emerald-400 mt-1 block">
-                0-100 Standard Scale
-              </span>
-            </div>
-            <div className="divided-compartment p-5">
-              <p className="text-[10px] font-mono text-exosignal-text-muted uppercase mb-1 font-semibold">
-                Mean Heuristic Score
-              </p>
-              <p className="text-2xl font-bold font-mono text-exosignal-purple-light">
-                {formatPriority(scoreStats.mean)}
-              </p>
-              <span className="text-[10px] font-mono text-purple-300 mt-1 block">
-                Catalog Baseline
-              </span>
-            </div>
-            <div className="divided-compartment p-5">
-              <p className="text-[10px] font-mono text-exosignal-text-muted uppercase mb-1 font-semibold">
-                Median Heuristic Score
-              </p>
-              <p className="text-2xl font-bold font-mono text-emerald-400">
-                {formatPriority(scoreStats.median)}
-              </p>
-              <span className="text-[10px] font-mono text-emerald-300 mt-1 block">P50 Score</span>
-            </div>
-            <div className="divided-compartment p-5">
-              <p className="text-[10px] font-mono text-exosignal-text-muted uppercase mb-1 font-semibold">
-                Standard Dev
-              </p>
-              <p className="text-2xl font-bold font-mono text-amber-400">
-                {formatPriority(scoreStats.std)}
-              </p>
-              <span className="text-[10px] font-mono text-amber-300 mt-1 block">
-                Standard Deviation
-              </span>
-            </div>
-          </div>
-        </div>
+        <OverviewStats stats={stats} scoreStats={scoreStats} />
       )}
 
       {/* SECTION 2: Priority Score Histogram Compartment */}
       {(showAll || activeTab === 'overview' || activeTab === 'distributions') && (
-        <div className="space-y-4">
-          <SectionDivider
-            number="02"
-            title="Heuristic Score Distribution"
-            subtitle="Heuristic composite of all catalogue planets; not used for the ranking"
-            badge="HISTOGRAM"
-            accent="purple"
-          />
-
-          <div className="divided-compartment">
-            <div className="compartment-header">
-              <div>
-                <h3 className="text-base font-bold font-display text-white">
-                  Heuristic Score Frequency
-                </h3>
-                <p className="text-xs font-mono text-exosignal-text-muted">
-                  Number of catalogue planets per heuristic score range
-                </p>
-              </div>
-              <span className="text-xs font-mono px-3 py-1 rounded-full bg-space-inset border border-exosignal-cyan/20 text-exosignal-cyan">
-                5 Bins (0–100)
-              </span>
-            </div>
-
-            <div className="p-6">
-              <div className="h-72 w-full">
-                {priorityChartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={priorityChartData}
-                      margin={{ top: 10, right: 20, left: 0, bottom: 20 }}
-                    >
-                      <defs>
-                        <linearGradient id="scoreCyanGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#38bdf8" stopOpacity={1} />
-                          <stop offset="100%" stopColor="#0284c7" stopOpacity={0.6} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#131c38" vertical={false} />
-                      <XAxis
-                        dataKey="range"
-                        tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#1e293b' }}
-                      />
-                      <YAxis
-                        tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#1e293b' }}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#070a16',
-                          borderColor: '#38bdf8',
-                          borderRadius: '12px',
-                          color: '#ffffff',
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: '12px',
-                          boxShadow: '0 0 20px rgba(56, 189, 248, 0.25)',
-                        }}
-                        formatter={(val) => [`${val} planets`, 'Population']}
-                      />
-                      <Bar dataKey="count" fill="url(#scoreCyanGrad)" radius={[4, 4, 0, 0]}>
-                        {priorityChartData.map((_, i) => (
-                          <Cell
-                            key={`cell-${i}`}
-                            fill={i === 4 ? '#10b981' : i === 3 ? '#38bdf8' : 'url(#scoreCyanGrad)'}
-                          />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-exosignal-text-muted font-mono text-xs">
-                    No priority distribution data available
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <ScoreHistogram priorityChartData={priorityChartData} />
       )}
 
       {/* SECTION 3: Habitability & Detection Techniques */}
       {(showAll || activeTab === 'habitability') && (
-        <div className="space-y-6">
-          <SectionDivider
-            number="03"
-            title="Habitable zone and discovery methods"
-            subtitle="How many planets fall in each habitable-zone class, and how they were discovered"
-            badge="CLASSIFICATION"
-            accent="emerald"
-          />
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Habitable Zone Breakdown */}
-            <div className="divided-compartment">
-              <div className="compartment-header">
-                <div>
-                  <h3 className="text-base font-bold font-display text-white">
-                    Habitable Zone Alignment
-                  </h3>
-                  <p className="text-xs font-mono text-exosignal-text-muted">
-                    Stellar flux boundaries of Kopparapu et al.
-                  </p>
-                </div>
-                <span className="text-xs font-mono px-3 py-1 rounded-full bg-space-inset border border-emerald-500/30 text-emerald-400">
-                  Circumstellar HZ
-                </span>
-              </div>
-
-              <div className="p-6">
-                <div className="h-72 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={hzDistribution}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={95}
-                        dataKey="value"
-                        nameKey="name"
-                      >
-                        {hzDistribution.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#070a16',
-                          borderColor: '#a855f7',
-                          borderRadius: '12px',
-                          color: '#ffffff',
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: '12px',
-                          boxShadow: '0 0 20px rgba(168, 85, 247, 0.25)',
-                        }}
-                        formatter={(val, name, item) => [
-                          `${val} targets (${item?.payload?.percentage ?? '—'}%)`,
-                          name,
-                        ]}
-                      />
-                      <Legend
-                        formatter={(name, entry) =>
-                          `${name}: ${entry?.payload?.percentage ?? '—'}%`
-                        }
-                        wrapperStyle={{
-                          paddingTop: '10px',
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: '11px',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            </div>
-
-            {/* Discovery Method Breakdown */}
-            {discoveryDistribution.length > 0 && (
-              <div className="divided-compartment">
-                <div className="compartment-header">
-                  <div>
-                    <h3 className="text-base font-bold font-display text-white">
-                      Detection Methods
-                    </h3>
-                    <p className="text-xs font-mono text-exosignal-text-muted">
-                      Transit, radial velocity, microlensing, and direct imaging counts
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono px-3 py-1 rounded-full bg-space-inset border border-purple-500/30 text-purple-300">
-                    Observation Techniques
-                  </span>
-                </div>
-
-                <div className="p-6">
-                  <div className="h-72 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={discoveryDistribution}
-                        layout="vertical"
-                        margin={{ top: 5, right: 16, left: 0, bottom: 5 }}
-                      >
-                        <defs>
-                          <linearGradient id="purpleHorizontalGrad" x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0%" stopColor="#6366f1" stopOpacity={0.8} />
-                            <stop offset="100%" stopColor="#a855f7" stopOpacity={1} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#131c38" horizontal={false} />
-                        <XAxis
-                          type="number"
-                          tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                          axisLine={{ stroke: '#1e293b' }}
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="method"
-                          tick={{ fill: '#f8fafc', fontSize: 9, fontFamily: 'JetBrains Mono' }}
-                          axisLine={{ stroke: '#1e293b' }}
-                          width={170}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: '#070a16',
-                            borderColor: '#a855f7',
-                            borderRadius: '12px',
-                            color: '#ffffff',
-                            fontFamily: 'JetBrains Mono',
-                            fontSize: '12px',
-                          }}
-                          formatter={(val) => [`${val} planets`, 'Count']}
-                        />
-                        <Bar
-                          dataKey="count"
-                          fill="url(#purpleHorizontalGrad)"
-                          radius={[0, 4, 4, 0]}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <HabitabilitySection
+          hzDistribution={hzDistribution}
+          discoveryDistribution={discoveryDistribution}
+        />
       )}
 
       {/* SECTION 4: PCA Anomaly Feature Space */}
       {(showAll || activeTab === 'anomalies') && pcaChartPoints.length > 0 && (
-        <div className="space-y-4">
-          <SectionDivider
-            number="04"
-            title="PCA Feature Space & Outlier Projection"
-            subtitle="Exploratory: outliers are unusual or uncertain catalogue entries, not evidence of anything artificial"
-            badge="ISOLATION FOREST"
-            accent="amber"
-          />
-
-          <div className="divided-compartment">
-            <div className="compartment-header">
-              <div>
-                <h3 className="text-base font-bold font-display text-white">PCA 2D Projection</h3>
-                <p className="text-xs font-mono text-exosignal-text-muted">
-                  First two principal components of a sample of the catalogue. Hover a point for its
-                  anomaly score.
-                </p>
-              </div>
-              <span className="text-xs font-mono px-3 py-1 rounded-full bg-space-inset border border-amber-500/30 text-amber-300">
-                {pcaChartPoints.length} Project Targets
-              </span>
-            </div>
-
-            <div className="p-6">
-              <div className="h-96 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <ScatterChart
-                    data={pcaChartPoints}
-                    margin={{ top: 10, right: 20, left: 0, bottom: 20 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#131c38" />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      name="PC1"
-                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                      axisLine={{ stroke: '#1e293b' }}
-                    />
-                    <YAxis
-                      type="number"
-                      dataKey="y"
-                      name="PC2"
-                      tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                      axisLine={{ stroke: '#1e293b' }}
-                    />
-                    <Tooltip
-                      cursor={{ pointer: true }}
-                      contentStyle={{
-                        backgroundColor: '#070a16',
-                        borderColor: '#38bdf8',
-                        borderRadius: '12px',
-                        color: '#ffffff',
-                        fontFamily: 'JetBrains Mono',
-                        fontSize: '11px',
-                        boxShadow: '0 0 20px rgba(56, 189, 248, 0.25)',
-                      }}
-                      formatter={(value, name, props) => [
-                        <div key="name" className="font-bold text-white mb-1">
-                          {props.payload.name}
-                        </div>,
-                        <div key="pc1">PC1: {props.payload.x}</div>,
-                        <div key="pc2">PC2: {props.payload.y}</div>,
-                        <div key="anomaly">Anomaly Score: {props.payload.anomaly ?? '—'}</div>,
-                        <div key="heuristic">
-                          Heuristic score: {props.payload.heuristic ?? '—'}
-                        </div>,
-                        <div key="hz">HZ: {props.payload.hz}</div>,
-                      ]}
-                    />
-                    <Scatter dataKey="y" fill="#38bdf8" shape="circle" />
-                  </ScatterChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PcaSection pcaChartPoints={pcaChartPoints} />
       )}
     </div>
   );
