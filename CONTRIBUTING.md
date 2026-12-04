@@ -50,3 +50,7 @@ Changes to the following paths are strictly guarded and will trigger CI failure 
 - **Symptom:** `npm test` fails at collection on every test file, including ones you did not touch, then passes later with no code change.
 - **Cause:** the shell's working directory has a lowercase drive letter (`c:\...`), as some editors and agent shells start it. Node then loads `vitest` under two spellings of the same path and the test file cannot find the runner's suite. Starting the same command from `C:\...` passes. CI on Linux is unaffected.
 - **Workaround:** `cd C:/path/to/repo/frontend` with an uppercase drive letter and re-run. Check with `node -p "process.cwd()"`. `--pool=vmThreads` also passes from a lowercase directory, but it is not the project's pool.
+
+### `scripts/guard_changes.py` crashes on Windows with a UnicodeEncodeError
+
+- Run it with `PYTHONIOENCODING=utf-8` set (for example `PYTHONIOENCODING=utf-8 python scripts/guard_changes.py --full`): on a cp1252 console it fails when printing the "❯" character. The script is protected, so the fix is raised with the maintainers instead of edited here.
