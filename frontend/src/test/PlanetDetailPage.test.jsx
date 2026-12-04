@@ -138,7 +138,7 @@ describe('PlanetDetail: loading, error and not found', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the error with a link back to the explorer (no retry button)', async () => {
+  it('shows the error with a Retry Target button and a link back to the explorer', async () => {
     planetsApi.getByName.mockRejectedValue(new Error('network down'));
     renderPage(<PlanetDetail />, { path: '/planet/:planetName', route: '/planet/SYN-1%20b' });
     expect(
@@ -148,7 +148,17 @@ describe('PlanetDetail: loading, error and not found', () => {
       'href',
       '/explorer'
     );
-    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry Target' })).toBeInTheDocument();
+  });
+
+  it('loads the planet when Retry Target is clicked after a failure', async () => {
+    planetsApi.getByName.mockRejectedValueOnce(new Error('network down')).mockResolvedValue(DETAIL);
+    renderPage(<PlanetDetail />, { path: '/planet/:planetName', route: '/planet/SYN-1%20b' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Target' }));
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText(/Target retrieval error/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry Target' })).toBeNull();
+    expect(planetsApi.getByName).toHaveBeenCalledTimes(2);
   });
 
   it('says so when the planet is not in the catalogue', async () => {

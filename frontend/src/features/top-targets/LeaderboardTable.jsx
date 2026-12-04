@@ -17,7 +17,6 @@ const LeaderboardTable = ({
   activeTab,
   includeObserved,
   loading,
-  error,
   isFavorite,
   toggleFavorite,
 }) => (
@@ -44,12 +43,6 @@ const LeaderboardTable = ({
             <td colSpan="11" className="py-12 text-center text-exosignal-text-muted">
               <div className="w-8 h-8 mx-auto mb-2 rounded-full border-2 border-exosignal-cyan border-t-transparent animate-spin"></div>
               Retrieving target rankings from DuckDB engine...
-            </td>
-          </tr>
-        ) : error ? (
-          <tr>
-            <td colSpan="11" className="py-8 text-center text-rose-400">
-              Failed to load targets: {error}
             </td>
           </tr>
         ) : (

@@ -7,6 +7,7 @@ import Podium from '../features/top-targets/Podium';
 import TsmChart from '../features/top-targets/TsmChart';
 import LeaderboardCards from '../features/top-targets/LeaderboardCards';
 import LeaderboardTable from '../features/top-targets/LeaderboardTable';
+import LoadError from '../features/top-targets/LoadError';
 
 const TopTargets = () => {
   const {
@@ -21,6 +22,7 @@ const TopTargets = () => {
     activePlanets,
     loading,
     error,
+    retry,
     podium,
     top10ChartData,
   } = useTopTargetsView();
@@ -96,26 +98,32 @@ const TopTargets = () => {
             </span>
           </div>
 
-          {/* Cards on small screens: the 11-column table does not fit a phone */}
-          {!loading && !error && (
-            <LeaderboardCards
-              activePlanets={activePlanets}
-              activeTab={activeTab}
-              includeObserved={includeObserved}
-              isFavorite={isFavorite}
-              toggleFavorite={toggleFavorite}
-            />
-          )}
+          {/* The failure is shown outside the table so that phones, which hide it, see it too */}
+          {error ? (
+            <LoadError error={error} onRetry={retry} />
+          ) : (
+            <>
+              {/* Cards on small screens: the 11-column table does not fit a phone */}
+              {!loading && (
+                <LeaderboardCards
+                  activePlanets={activePlanets}
+                  activeTab={activeTab}
+                  includeObserved={includeObserved}
+                  isFavorite={isFavorite}
+                  toggleFavorite={toggleFavorite}
+                />
+              )}
 
-          <LeaderboardTable
-            activePlanets={activePlanets}
-            activeTab={activeTab}
-            includeObserved={includeObserved}
-            loading={loading}
-            error={error}
-            isFavorite={isFavorite}
-            toggleFavorite={toggleFavorite}
-          />
+              <LeaderboardTable
+                activePlanets={activePlanets}
+                activeTab={activeTab}
+                includeObserved={includeObserved}
+                loading={loading}
+                isFavorite={isFavorite}
+                toggleFavorite={toggleFavorite}
+              />
+            </>
+          )}
         </div>
       </div>
     </div>

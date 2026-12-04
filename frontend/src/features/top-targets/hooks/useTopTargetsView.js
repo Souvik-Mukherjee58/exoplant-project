@@ -15,6 +15,7 @@ export const useTopTargetsView = () => {
     planets: candidateTargets,
     loading: loadingCandidates,
     error: errorCandidates,
+    refetch: refetchCandidates,
   } = useTopTargets(limit, !includeObserved);
 
   // Validation known JWST targets (OOF evaluation)
@@ -52,6 +53,7 @@ export const useTopTargetsView = () => {
 
   const loading = activeTab === 'validation' ? loadingKnown : loadingCandidates;
   const error = activeTab === 'validation' ? errorKnown : errorCandidates;
+  const retry = activeTab === 'validation' ? fetchKnownTargets : refetchCandidates;
 
   const podium = activePlanets.slice(0, 3);
 
@@ -93,6 +95,7 @@ export const useTopTargetsView = () => {
     activePlanets,
     loading,
     error,
+    retry,
     podium,
     top10ChartData,
   };

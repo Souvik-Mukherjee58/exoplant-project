@@ -113,13 +113,37 @@ describe('TopTargets: loading, error and empty states', () => {
     expect(screen.queryByRole('heading', { name: 'Highest Ranked: First Three' })).toBeNull();
   });
 
-  it('shows the error in the leaderboard (this page has no retry button)', async () => {
+  it('shows the error with a Retry Query button', async () => {
     planetsApi.getTopTargets.mockRejectedValue(new Error('network down'));
     renderPage(<TopTargets />);
     expect(
       await screen.findByText('Failed to load targets: Failed to load top targets')
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry Query' })).toBeInTheDocument();
+  });
+
+  it('shows the error and the button outside the table, which is hidden on phones', async () => {
+    planetsApi.getTopTargets.mockRejectedValue(new Error('network down'));
+    renderPage(<TopTargets />);
+    const message = await screen.findByText('Failed to load targets: Failed to load top targets');
+    const retry = screen.getByRole('button', { name: 'Retry Query' });
+    [message, retry].forEach((element) => {
+      expect(element.closest('table')).toBeNull();
+      expect(element.closest('.hidden')).toBeNull();
+    });
+  });
+
+  it('loads the targets when Retry Query is clicked after a failure', async () => {
+    planetsApi.getTopTargets
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValue(TARGETS);
+    renderPage(<TopTargets />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Query' }));
+    expect(await screen.findByText('4 TARGETS LOADED')).toBeInTheDocument();
+    expect(await within(table()).findByRole('link', { name: 'SYN-1 b' })).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load targets/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry Query' })).toBeNull();
+    expect(planetsApi.getTopTargets).toHaveBeenCalledTimes(2);
   });
 
   it('shows an empty leaderboard without podium or chart', async () => {
@@ -186,5 +210,17 @@ describe('TopTargets: interactions', () => {
     expect(
       await screen.findByText('Failed to load targets: Failed to load known JWST targets')
     ).toBeInTheDocument();
+  });
+
+  it('loads the labelled targets when Retry Query is clicked after a failure', async () => {
+    planetsApi.getKnownTargets
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValue(KNOWN_TARGETS);
+    await openTopTargets();
+    fireEvent.click(screen.getByRole('button', { name: /Labelled JWST Targets/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Query' }));
+    expect(await within(table()).findByRole('link', { name: 'SYN-8 b' })).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load targets/)).toBeNull();
+    expect(planetsApi.getKnownTargets).toHaveBeenCalledTimes(2);
   });
 });

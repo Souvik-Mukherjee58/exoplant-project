@@ -13,7 +13,7 @@ export { massLabel } from '../features/planet-detail/massLabel';
 
 const PlanetDetail = () => {
   const { planetName } = useParams();
-  const { planet, loading, error } = usePlanetDetail(planetName);
+  const { planet, loading, error, refetch } = usePlanetDetail(planetName);
   const [activeTab, setActiveTab] = useState('overview');
 
   if (loading) {
@@ -31,6 +31,9 @@ const PlanetDetail = () => {
     return (
       <div className="glass-panel p-8 text-center text-rose-400 font-mono text-xs space-y-3">
         <p>Target retrieval error: {error}</p>
+        <button onClick={() => refetch()} className="btn-secondary-glass text-xs">
+          Retry Target
+        </button>
         <Link to="/explorer" className="btn-secondary-glass text-xs inline-block">
           ← Back to Explorer
         </Link>
