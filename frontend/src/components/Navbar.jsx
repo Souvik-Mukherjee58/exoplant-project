@@ -14,6 +14,17 @@ const NAV_ITEMS = [
   { path: '/methodology', label: 'Methodology', icon: '🔬' },
 ];
 
+// The API status chip. Below the xl breakpoint the desktop group is hidden, so the mobile drawer shows it as well.
+const StatusChip = ({ ok, textClass }) => (
+  <div
+    className="glass-pill text-xs font-mono text-exosignal-text-secondary"
+    aria-label="API status"
+  >
+    <span className={`pulsing-dot ${ok ? 'emerald' : 'cyan'}`}></span>
+    <span className={textClass}>{ok ? 'API online' : 'API unknown'}</span>
+  </div>
+);
+
 const Navbar = () => {
   const location = useLocation();
   const { favorites } = useFavorites();
@@ -149,15 +160,10 @@ const Navbar = () => {
             </button>
 
             {/* Live System Telemetry */}
-            <div
-              className="glass-pill text-xs font-mono text-exosignal-text-secondary"
-              aria-label="API status"
-            >
-              <span className={`pulsing-dot ${systemStatus.ok ? 'emerald' : 'cyan'}`}></span>
-              <span className="text-exosignal-cyan sr-only 2xl:not-sr-only">
-                {systemStatus.ok ? 'API online' : 'API unknown'}
-              </span>
-            </div>
+            <StatusChip
+              ok={systemStatus.ok}
+              textClass="text-exosignal-cyan sr-only 2xl:not-sr-only"
+            />
 
             {/* Favorites Counter Pill */}
             <Link
@@ -258,6 +264,9 @@ const Navbar = () => {
           >
             ★ Watchlist ({favorites?.length || 0})
           </Link>
+          <div className="px-3 pt-1">
+            <StatusChip ok={systemStatus.ok} textClass="text-exosignal-cyan" />
+          </div>
         </div>
       )}
 
