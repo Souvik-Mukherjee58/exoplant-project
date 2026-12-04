@@ -7,6 +7,8 @@ import WeightsSection from '../features/home/WeightsSection';
 import LabelledTargetsSection from '../features/home/LabelledTargetsSection';
 import RecommendationsSection from '../features/home/RecommendationsSection';
 import HowItWorksSection from '../features/home/HowItWorksSection';
+import OverviewLoading from '../features/home/OverviewLoading';
+import OverviewError from '../features/home/OverviewError';
 
 // Backward compatibility: productionMetrics used to be defined in this file and is imported from here.
 export { productionMetrics } from '../features/home/productionMetrics';
@@ -16,6 +18,9 @@ const ModelWeightsChart = lazyWithRetry(() => import('../components/ModelWeights
 
 const Home = () => {
   const {
+    loading,
+    error,
+    retry,
     stats,
     benchmark,
     featureImportances,
@@ -27,6 +32,9 @@ const Home = () => {
     insideHz,
     apText,
   } = useHomeData();
+
+  if (error) return <OverviewError error={error} onRetry={retry} />;
+  if (loading) return <OverviewLoading />;
 
   return (
     <div className="space-y-16">

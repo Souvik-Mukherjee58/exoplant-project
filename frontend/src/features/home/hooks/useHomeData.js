@@ -12,9 +12,14 @@ const formatPeriodDays = (p) => (p ? `${Number(p).toFixed(1)} days` : 'not in ar
 
 /** Everything the landing page loads, and the values derived from it. */
 export const useHomeData = () => {
-  const { planets: topPlanets } = useTopTargets(8);
+  const {
+    planets: topPlanets,
+    loading: topLoading,
+    error: topError,
+    refetch: refetchTop,
+  } = useTopTargets(8);
   const [knownTargets, setKnownTargets] = useState([]);
-  const { stats } = useAnalytics();
+  const { stats, loading: statsLoading, error: statsError, refetch: refetchStats } = useAnalytics();
   const [benchmark, setBenchmark] = useState(null);
   const [featureImportances, setFeatureImportances] = useState(null);
 
@@ -34,6 +39,19 @@ export const useHomeData = () => {
       .then((res) => setKnownTargets(Array.isArray(res) ? res : []))
       .catch(() => setKnownTargets([]));
   }, []);
+
+  // The top targets and the analytics are the core of the page: the loading screen covers only their first load,
+  // so a later refetch never blanks the page back to the spinner. The other sources show placeholders instead.
+  const error = topError || statsError;
+  const coreLoaded = !topLoading && !statsLoading && !error;
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  useEffect(() => {
+    if (coreLoaded) setLoadedOnce(true);
+  }, [coreLoaded]);
+  const retry = () => {
+    refetchTop();
+    refetchStats();
+  };
 
   // Feature weights of the logistic regression (|standardized coefficient|), signed by direction
   const featureChartData = useMemo(() => {
@@ -123,6 +141,9 @@ export const useHomeData = () => {
       : '—';
 
   return {
+    loading: !loadedOnce,
+    error,
+    retry,
     stats,
     benchmark,
     featureImportances,
