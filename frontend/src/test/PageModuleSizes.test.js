@@ -2,10 +2,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Pages and their feature components stay small: the eight big pages were 290-800 lines each before they were split.
+// Pages, their feature components and the shared components stay small: the eight big pages were 290-800 lines each
+// and four components 373-503 lines before they were split.
 // The limit has no exceptions: no list of pages, and no per-file override, may exempt a file from it.
 const SRC = resolve(__dirname, '..');
-const ROOTS = ['pages', 'features'];
+const ROOTS = ['pages', 'features', 'components'];
 const MAX_LINES = 250;
 
 const sourceFiles = (dir) => {
@@ -21,9 +22,10 @@ const files = ROOTS.flatMap((root) => sourceFiles(join(SRC, root))).map((path) =
   name: relative(SRC, path).split('\\').join('/'),
 }));
 
-describe('page and feature file sizes', () => {
-  it('finds the pages', () => {
+describe('page, feature and component file sizes', () => {
+  it('finds the pages and the components', () => {
     expect(files.map((f) => f.name)).toContain('pages/About.jsx');
+    expect(files.map((f) => f.name)).toContain('components/QuickSearchModal.jsx');
   });
 
   it.each(files)('$name stays within the line limit', ({ path, name }) => {
