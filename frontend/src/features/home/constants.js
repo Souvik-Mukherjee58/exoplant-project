@@ -1,0 +1,16 @@
+export const FEATURE_LABEL_MAP = {
+  transmission_snr_proxy: 'Transmission SNR',
+  planet_radius: 'Planetary Radius',
+  k_magnitude: '2MASS K-Mag',
+  bulk_density_proxy: 'Bulk Density',
+  planet_mass: 'Planetary Mass',
+  stellar_radius: 'Host Star Radius',
+  scale_height_proxy: 'Scale Height',
+  transit_depth: 'Transit Depth',
+  insolation_flux: 'Insolation Flux',
+  distance_attenuation: 'Distance Attenuation',
+  orbital_period: 'Orbital Period',
+  distance: 'Distance',
+  semi_major_axis: 'Orbit Size',
+  transit_depth_proxy: 'Transit Depth',
+};
