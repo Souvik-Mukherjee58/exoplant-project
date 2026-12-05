@@ -63,13 +63,25 @@ def _read_pointer(artifacts_dir: Path) -> str:
     return version
 
 
+def _real(path: Path) -> Path:
+    """The path with every link followed. A seam: tests make a path resolve elsewhere without needing a symlink."""
+    return path.resolve()
+
+
+def _ensure_inside(base: Path, candidate: Path, what: str) -> None:
+    """Raise unless `candidate` is a direct child of `base`. Pure: the paths are compared lexically, as given.
+
+    Callers pass resolved paths, so a link that leads out of `base` shows up as a candidate that is not its child.
+    """
+    if Path(os.path.normpath(candidate)).parent != Path(os.path.normpath(base)):
+        raise ArtifactResolutionError(f"{what} resolves outside the artifacts directory")
+
+
 def _version_directory(artifacts_dir: Path, version: str) -> Path:
     if not VERSION_PATTERN.fullmatch(version):
         raise ArtifactResolutionError(f"the pointer names {version!r}, which is not a valid version name")
-    root = artifacts_dir.resolve()
-    version_dir = (artifacts_dir / version).resolve()
-    if version_dir.parent != root:  # a link out of the directory, or a name that is not a plain child
-        raise ArtifactResolutionError(f"version {version!r} resolves outside the artifacts directory")
+    version_dir = _real(artifacts_dir / version)
+    _ensure_inside(_real(artifacts_dir), version_dir, f"version {version!r}")
     if not version_dir.is_dir():
         raise ArtifactResolutionError(f"the pointer names version {version!r}, whose directory does not exist")
     return version_dir

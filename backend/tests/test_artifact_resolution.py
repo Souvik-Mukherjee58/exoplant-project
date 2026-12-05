@@ -10,13 +10,14 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, List, Optional
 
 import pytest
 from fastapi.testclient import TestClient
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from app import artifacts as artifacts_module
 from app.artifacts import (
     REQUIRED_FILES,
     ActiveArtifact,
@@ -200,20 +201,56 @@ def test_a_pointer_that_is_not_a_plain_name_is_an_error_and_reads_nothing_outsid
         resolve_active_artifact(artifacts)
 
 
-def test_a_version_directory_that_is_a_link_out_of_the_artifacts_directory_is_an_error(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "base, candidate, inside",
+    [
+        ("/srv/artifacts", "/srv/artifacts/v1", True),  # a child
+        ("/srv/artifacts", "/srv/artifacts/a.b-c_d", True),
+        ("/srv/artifacts", "/srv/artifacts/v1/../v2", True),  # ".." that stays inside: it is the child v2
+        ("/srv/artifacts", "/srv/artifacts", False),  # the base itself
+        ("/srv/artifacts", "/srv/other", False),  # a sibling
+        ("/srv/artifacts", "/srv/artifacts2", False),  # a sibling whose name starts like the base
+        ("/srv/artifacts", "/srv", False),  # the parent
+        ("/srv/artifacts", "/srv/artifacts/v1/deeper", False),  # not a direct child
+        ("/srv/artifacts", "/srv/artifacts/../other", False),  # leaves the base after ".." segments
+        ("/srv/artifacts", "/srv/artifacts/v1/../../other", False),
+        ("/srv/artifacts", "/other/artifacts/v1", False),  # the same names under another root
+    ],
+)
+def test_containment_accepts_only_a_direct_child_of_the_artifacts_directory(
+    base: str, candidate: str, inside: bool
+) -> None:
+    """Pure: plain paths, no filesystem, so it runs the same on every platform."""
+    if inside:
+        artifacts_module._ensure_inside(Path(base), Path(candidate), "version 'x'")
+    else:
+        with pytest.raises(ArtifactResolutionError, match="version 'x' resolves outside"):
+            artifacts_module._ensure_inside(Path(base), Path(candidate), "version 'x'")
+
+
+def test_a_version_that_resolves_outside_the_artifacts_directory_is_an_error_and_reads_nothing_outside(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What a symlink pointing out of the directory does, without needing to create one (so it runs everywhere)."""
     outside = tmp_path / "outside"
     outside.mkdir()
     for name in REQUIRED_FILES:
-        (outside / name).write_bytes(SYNTHETIC)
-    artifacts = tmp_path / "artifacts"
-    artifacts.mkdir()
-    (artifacts / POINTER_FILE).write_text("linked", encoding="utf-8")
-    try:
-        (artifacts / "linked").symlink_to(outside, target_is_directory=True)
-    except (OSError, NotImplementedError):
-        pytest.skip("this platform cannot create symbolic links")
-    with pytest.raises(ArtifactResolutionError, match="outside"):
+        (outside / name).write_bytes(SYNTHETIC)  # a complete version, there, that must never be read
+    artifacts = make_artifacts(tmp_path, versions=("linked",), pointer="linked")
+    real = artifacts_module._real
+
+    def resolve_elsewhere(path: Path) -> Path:
+        return outside if path.name == "linked" else real(path)
+
+    asked: List[str] = []
+    monkeypatch.setattr(artifacts_module, "_real", resolve_elsewhere)
+    monkeypatch.setattr(ActiveArtifact, "file", lambda self, name: asked.append(name))  # any read would land here
+    with pytest.raises(ArtifactResolutionError) as caught:
         resolve_active_artifact(artifacts)
+    message = str(caught.value)
+    assert "linked" in message and "outside" in message
+    assert str(tmp_path) not in message and not ABSOLUTE_PATH.search(message), message
+    assert asked == []
 
 
 # ── 7 and 8. missing directory, missing files ──────────────────────────────────────────────────────────────
