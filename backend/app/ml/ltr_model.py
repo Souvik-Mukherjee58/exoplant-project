@@ -662,26 +662,12 @@ class PriorityRanker:
     def load(cls, filepath: Optional[Union[str, Path]] = None) -> "PriorityRanker":
         """Deserialize model bundle from disk. Defaults to active version if filepath is omitted."""
         if filepath is None:
+            from app.artifacts import resolve_active_artifact
             from app.config import resolve_artifacts_dir
 
-            art_dir = resolve_artifacts_dir()
-
-            active_file = art_dir / "active_version.txt"
-            if active_file.exists():
-                active_ver = active_file.read_text().strip()
-                v_path = art_dir / active_ver / "ltr_model.joblib"
-                if v_path.exists():
-                    filepath = v_path
-            if filepath is None:
-                candidate = art_dir / "ltr_model.joblib"
-                if candidate.exists():
-                    filepath = candidate
-                else:
-                    candidates = list(art_dir.glob("*/ltr_model.joblib"))
-                    if candidates:
-                        filepath = sorted(candidates, key=lambda p: p.parent.name, reverse=True)[0]
-                    else:
-                        raise FileNotFoundError(f"Model artifact not found in {art_dir}")
+            filepath = resolve_active_artifact(resolve_artifacts_dir(), require=("ltr_model.joblib",)).file(
+                "ltr_model.joblib"
+            )
 
         path = Path(filepath)
         if not path.exists():

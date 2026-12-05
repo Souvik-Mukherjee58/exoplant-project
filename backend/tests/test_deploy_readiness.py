@@ -1,7 +1,8 @@
 """Tests verifying deploy readiness and minimal environment configuration.
 
 Verifies:
-1. Application initializes and serves traffic with only PORT, CORS_ORIGINS, and ARTIFACT_VERSION set.
+1. Application initializes and serves traffic with only PORT and CORS_ORIGINS set: the version comes from the
+   registry pointer (active_version.txt), not from an environment variable.
 2. Artifact loads once at startup into in-memory DuckDB.
 3. /health (liveness) and /ready (readiness) respond with HTTP 200 and expected schemas.
 4. CORS headers match configured origins.
@@ -32,16 +33,15 @@ def restore_environment():
 
 
 def test_startup_with_only_deploy_env_vars():
-    """Verify backend starts and operates with only PORT, CORS_ORIGINS, and ARTIFACT_VERSION."""
+    """Verify backend starts and operates with only PORT and CORS_ORIGINS; the pointer chooses the version."""
     # Test setting only deployment environment variables
     test_env = {
         "PORT": "8080",
         "CORS_ORIGINS": '["https://exosignal.vercel.app"]',
-        "ARTIFACT_VERSION": "v1_2026-10-29",
     }
 
     with patch.dict(os.environ, test_env, clear=False):
-        # Force reload query engine to pick up ARTIFACT_VERSION
+        # Force reload query engine from the pointer
         engine = CatalogQueryEngine.reload_instance()
         assert engine.active_version == "v1_2026-10-29"
         assert engine.conn is not None

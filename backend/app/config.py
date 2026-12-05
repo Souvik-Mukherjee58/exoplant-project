@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     PROCESSED_DATA_FILE: Path = Path("data/processed/processed_exoplanets.csv")
 
     # Artifacts paths
+    # Removed: the registry pointer chooses the version. Kept only so that startup can refuse a deployment that
+    # still sets it (see app.artifacts), instead of ignoring it.
     ARTIFACT_VERSION: Optional[str] = None
     ARTIFACTS_DIR: Path = Path("artifacts")
     ACTIVE_VERSION_FILE: Path = Path("artifacts/active_version.txt")

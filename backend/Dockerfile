@@ -33,8 +33,9 @@ COPY app/ ./app/
 COPY data/ ./data/
 COPY artifacts/ ./artifacts/
 
-# Ensure artifact pointer exists
-RUN test -f artifacts/active_version.txt || echo "No active artifact version" >&2
+# The build fails unless the pointer names a complete version. This runs the resolver the app runs at startup, so
+# the build checks exactly what startup checks (see docs/adr/0009-fail-closed-artifact-resolution.md).
+RUN python -c "from app.artifacts import resolve_active_artifact; from app.config import resolve_artifacts_dir; a = resolve_active_artifact(resolve_artifacts_dir()); print('active artifact version:', a.version)"
 
 # Set ownership to non-root user
 RUN chown -R exosignal:exosignal /app

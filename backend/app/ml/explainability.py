@@ -9,7 +9,6 @@ Implements Linear SHAP (Lundberg & Lee 2017, NeurIPS) for local model interpreta
 """
 
 import logging
-import os
 import threading
 from pathlib import Path
 from typing import Any, Dict, Hashable, List, Mapping, Optional, Tuple
@@ -17,7 +16,6 @@ from typing import Any, Dict, Hashable, List, Mapping, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from app.config import resolve_artifacts_dir, settings
 from app.ml.ltr_model import RAW_INPUT_COLUMNS, PriorityRanker
 from app.ml.model_consistency import ExplanationsUnavailable, ModelConsistencyReport, check_model_matches_catalog
 
@@ -317,30 +315,13 @@ class SHAPExplainer:
         )
 
     def _resolve_model_path(self) -> Path:
-        """Find the active versioned LTR model artifact."""
-        artifacts_dir = resolve_artifacts_dir()
+        """The model of the version the engine serves: one resolved version, never the pointer read again.
 
-        # 1. Check explicit environment variable or settings override first
-        env_version = os.environ.get("ARTIFACT_VERSION") or getattr(settings, "ARTIFACT_VERSION", None)
-        if env_version:
-            env_version = str(env_version).strip()
-            candidate = artifacts_dir / env_version / "ltr_model.joblib"
-            if candidate.exists():
-                return candidate
+        The explainer loads lazily; asking the pointer here could name a version promoted after startup.
+        """
+        from app.services.query_engine import CatalogQueryEngine
 
-        # 2. Check active_version.txt pointer
-        active_ptr = artifacts_dir / "active_version.txt"
-        if active_ptr.exists():
-            version = active_ptr.read_text().strip()
-            candidate = artifacts_dir / version / "ltr_model.joblib"
-            if candidate.exists():
-                return candidate
-
-        candidates = list(artifacts_dir.glob("*/ltr_model.joblib"))
-        if candidates:
-            return sorted(candidates, key=lambda p: p.parent.name, reverse=True)[0]
-
-        raise FileNotFoundError(f"No LTR model artifact found in {artifacts_dir}")
+        return CatalogQueryEngine.get_instance().artifact.file("ltr_model.joblib")
 
     def _format_raw_value(self, feature: str, val: Any) -> str:
         """Format raw physical feature value with appropriate physical unit."""

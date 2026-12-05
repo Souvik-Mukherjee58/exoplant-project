@@ -10,6 +10,7 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 
+from app.artifacts import ActiveArtifact
 from app.config import Settings
 from app.main import app
 from app.ml import explainability
@@ -147,14 +148,15 @@ def test_a_reason_template_that_cannot_read_its_value_uses_the_generic_sentence(
 
 def test_a_corrupt_json_artifact_is_logged_and_skipped(tmp_path: Path, caplog: Any) -> None:
     engine = CatalogQueryEngine.get_instance()
-    original = engine.artifacts_dir
+    original = engine.artifact
+    # The version directory is the only place an optional JSON file is read from; point it at the temporary one.
     (tmp_path / "broken.json").write_text("{ not json")
     try:
-        engine.artifacts_dir = tmp_path
+        engine.artifact = ActiveArtifact(version=original.version, version_dir=tmp_path)
         with caplog.at_level(logging.WARNING, logger="app.services.query_engine"):
             assert engine._load_json_artifact("broken.json") == {}
     finally:
-        engine.artifacts_dir = original
+        engine.artifact = original
     assert "Failed to load" in caplog.text
 
 

@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import v1
+from app.artifacts import ArtifactResolutionError, resolve_active_artifact
 from app.config import APP_VERSION, resolve_artifacts_dir, settings
 from app.ml.model_consistency import ExplanationsUnavailable
 from app.observability import (
@@ -47,8 +48,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info(f"ExoSignal starting (env={_env}, log_level={_log_level})")
     degraded: List[str] = []  # optional subsystems that failed; readiness does not depend on them
 
+    # Resolve the version once: the pointer is read here and nowhere else while the app runs. Without a valid
+    # one the app refuses to start, so it can never serve a version the registry did not name.
+    artifacts_dir = resolve_artifacts_dir()
     try:
-        engine = CatalogQueryEngine.get_instance()
+        artifact = resolve_active_artifact(artifacts_dir)
+    except ArtifactResolutionError as exc:
+        logger.error("Refusing to start: %s (artifacts directory: %s)", exc, artifacts_dir)
+        raise
+
+    try:
+        engine = CatalogQueryEngine.get_instance(artifact=artifact)
         logger.info(f"DuckDB query engine initialized with artifact: {engine.active_version}")
     except Exception:
         logger.exception("Failed to initialize DuckDB query engine on startup (/ready will report 503)")

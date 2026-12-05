@@ -9,7 +9,6 @@ Provides:
 """
 
 import logging
-import os
 import threading
 import time
 from pathlib import Path
@@ -18,7 +17,8 @@ from typing import Any, Dict, FrozenSet, List, Optional, Tuple, cast
 import duckdb
 import numpy as np
 
-from app.config import resolve_artifacts_dir, settings
+from app.artifacts import ActiveArtifact, resolve_active_artifact
+from app.config import resolve_artifacts_dir
 from app.ml.pca_projection import project_catalog
 
 logger = logging.getLogger(__name__)
@@ -64,10 +64,15 @@ class CatalogQueryEngine:
     _instance: Optional["CatalogQueryEngine"] = None
     _lock = threading.Lock()
 
-    def __init__(self, artifacts_dir: Optional[str] = None):
-        self.artifacts_dir = resolve_artifacts_dir(artifacts_dir)
-        self.active_version: Optional[str] = None
-        self.parquet_path: Optional[Path] = None
+    def __init__(self, artifacts_dir: Optional[str] = None, artifact: Optional[ActiveArtifact] = None):
+        """Serve the version in `artifact` (resolved once by the caller), or the one the pointer names now."""
+        self.artifacts_dir = artifact.version_dir.parent if artifact else resolve_artifacts_dir(artifacts_dir)
+        # The engine needs only the catalog; the explainer asks this same version for its model, later.
+        self.artifact: ActiveArtifact = artifact or resolve_active_artifact(
+            self.artifacts_dir, require=("planets.parquet",)
+        )
+        self.active_version: Optional[str] = self.artifact.version
+        self.parquet_path: Path = self.artifact.file("planets.parquet")
         self.conn: Optional[duckdb.DuckDBPyConnection] = None
         self.columns: FrozenSet[str] = frozenset()
         self.manifest: Dict[str, Any] = {}
@@ -78,58 +83,32 @@ class CatalogQueryEngine:
         self._init_engine()
 
     @classmethod
-    def get_instance(cls, artifacts_dir: Optional[str] = None) -> "CatalogQueryEngine":
-        """Thread-safe singleton accessor."""
+    def get_instance(
+        cls, artifacts_dir: Optional[str] = None, artifact: Optional[ActiveArtifact] = None
+    ) -> "CatalogQueryEngine":
+        """Thread-safe singleton accessor.
+
+        A connection that was dropped is re-opened on the version this process started with, never on whatever the
+        pointer says now: otherwise a dropped connection would be a hidden hot reload.
+        """
         with cls._lock:
             if cls._instance is None or cls._instance.conn is None:
-                cls._instance = cls(artifacts_dir=artifacts_dir)
+                previous = cls._instance.artifact if cls._instance is not None and not artifacts_dir else None
+                cls._instance = cls(artifacts_dir=artifacts_dir, artifact=artifact or previous)
             return cls._instance
 
     @classmethod
     def reload_instance(cls, artifacts_dir: Optional[str] = None) -> "CatalogQueryEngine":
-        """Force reload of the query engine (e.g. after pipeline rebuild)."""
+        """Reload on the version the pointer names now (an explicit operator or test request).
+
+        It resolves again and fails closed: a bad pointer raises ArtifactResolutionError and the current engine stays.
+        """
         with cls._lock:
             cls._instance = cls(artifacts_dir=artifacts_dir)
             return cls._instance
 
-    def _resolve_parquet_path(self) -> Tuple[str, Path]:
-        """Locate the active Parquet catalog artifact."""
-        # 1. Check explicit environment variable or settings override first
-        env_version = os.environ.get("ARTIFACT_VERSION") or getattr(settings, "ARTIFACT_VERSION", None)
-        if env_version:
-            env_version = str(env_version).strip()
-            candidate = self.artifacts_dir / env_version / "planets.parquet"
-            if candidate.exists():
-                return env_version, candidate
-
-        # 2. Check active_version.txt pointer
-        active_ptr = self.artifacts_dir / "active_version.txt"
-        if active_ptr.exists():
-            version = active_ptr.read_text().strip()
-            candidate = self.artifacts_dir / version / "planets.parquet"
-            if candidate.exists():
-                return version, candidate
-
-        # Fallback to any versioned parquet
-        parquet_candidates = list(self.artifacts_dir.glob("*/planets.parquet"))
-        if parquet_candidates:
-            # Sort by directory name
-            latest = sorted(parquet_candidates, key=lambda p: p.parent.name, reverse=True)[0]
-            return latest.parent.name, latest
-
-        # Legacy processed fallback
-        legacy_parquet = Path(settings.PROCESSED_DATA_DIR) / "planets.parquet"
-        if legacy_parquet.exists():
-            return "legacy", legacy_parquet
-
-        raise FileNotFoundError(
-            f"No Parquet catalog found in {self.artifacts_dir}. "
-            "Please run 'python -m app.pipeline build' to compile catalog artifacts."
-        )
-
     def _init_engine(self) -> None:
         """Initialize DuckDB in-memory database and create indexed catalog table."""
-        self.active_version, self.parquet_path = self._resolve_parquet_path()
         logger.info(f"Initializing DuckDB Query Engine with artifact: {self.active_version} ({self.parquet_path})")
 
         # In-process thread-safe in-memory connection
@@ -166,24 +145,16 @@ class CatalogQueryEngine:
         )
 
     def _load_json_artifact(self, filename: str) -> Dict[str, Any]:
-        """Load a JSON artifact from active version directory or root artifacts dir."""
+        """Load an optional JSON artifact from the active version directory only (no root-level fallback)."""
         import json
 
-        if self.active_version:
-            v_file = self.artifacts_dir / self.active_version / filename
-            if v_file.exists():
-                try:
-                    with open(v_file, "r", encoding="utf-8") as f:
-                        return json.load(f)
-                except (OSError, ValueError):  # unreadable or not JSON
-                    logger.warning("Failed to load %s", v_file, exc_info=True)
-        root_file = self.artifacts_dir / filename
-        if root_file.exists():
+        v_file = self.artifact.version_dir / filename
+        if v_file.exists():
             try:
-                with open(root_file, "r", encoding="utf-8") as f:
+                with open(v_file, "r", encoding="utf-8") as f:
                     return json.load(f)
             except (OSError, ValueError):  # unreadable or not JSON
-                logger.warning("Failed to load %s", root_file, exc_info=True)
+                logger.warning("Failed to load %s", v_file, exc_info=True)
         return {}
 
     def get_precomputed_pca(self) -> Dict[str, Any]:
