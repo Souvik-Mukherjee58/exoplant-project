@@ -27,6 +27,9 @@ The image needs only `PORT` (set), `CORS_ORIGINS` (step 3) and an artifact (bake
 `backend/artifacts/active_version.txt`). Until step 3, no origin is allowed (`CORS_ORIGINS` defaults to `[]`), so a
 browser on the deployed frontend cannot read API responses yet.
 
+The build fails unless `backend/artifacts/active_version.txt` names a version directory that holds
+`planets.parquet` and `ltr_model.joblib`: the Dockerfile runs the same check the app runs at startup (ADR 0009).
+
 ## 2. Frontend on Vercel
 
 1. Vercel dashboard: Add New Project, import the GitHub repository. Keep the root directory as the
@@ -64,12 +67,27 @@ frontend origin. Then click through the site on a laptop and a phone.
 | list releases          | `fly releases`                                                                                                    |
 | roll back the API      | `fly deploy --image <image-of-previous-release>` (find image refs with `fly releases`; see `fly releases --help`) |
 | roll back the frontend | Vercel dashboard: Deployments, select a previous deployment, "Promote to Production"                              |
-| ship a new model       | build a new artifact version, update `active_version.txt`, run the tests, `fly deploy`                            |
+| ship a new model       | build a new artifact version, update `active_version.txt`, run the tests, `fly deploy` (takes effect on restart)  |
 
 The API has no endpoint that changes the live model: a model goes live only through a reviewed commit and a
 deploy (the API runs several worker processes, which load the active version at start).
 `GET /api/v1/models/registry/active` reports both the version in `active_version.txt` and the version the
 process serves (`served_version`, `serving_matches_pointer`).
+
+**Promotion takes effect on restart.** The app reads the pointer once, at startup, and serves exactly that
+version until it restarts; changing `active_version.txt` under a running process changes only what
+`/models/registry/active` reports (`serving_matches_pointer: false`). If the pointer is missing, empty, names
+a version that is not a plain directory name, names a missing directory, or the version lacks `planets.parquet`
+or `ltr_model.joblib`, the app refuses to start and logs `Refusing to start: <reason> (artifacts directory: ...)`
+at error level. Setting `ARTIFACT_VERSION` also refuses to start; the variable is no longer supported.
+
+**What Fly does when a release fails to start.** `fly.toml` sets one HTTP check, `GET /ready` (grace period 15 s,
+interval 30 s, timeout 5 s), and no `release_command` or `strategy`, so Fly uses its default rolling deploy.
+With `uvicorn --workers 2`, a refusal does not stop the container: the supervisor keeps restarting the workers
+(about every 8 s on a local run, each logging the refusal) and nothing listens on the port, so the check fails
+with a refused connection, not a 503. Per Fly's documentation a rolling deploy does not replace a healthy machine
+with one that fails its checks, so the old release should keep serving; nothing has been deployed yet, so this is
+unverified. After a failed deploy, read `fly logs` for `Refusing to start` and check `fly status`.
 
 ## Configuration reference
 

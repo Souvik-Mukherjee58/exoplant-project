@@ -54,3 +54,9 @@ Changes to the following paths are strictly guarded and will trigger CI failure 
 ### `scripts/guard_changes.py` crashes on Windows with a UnicodeEncodeError
 
 - Run it with `PYTHONIOENCODING=utf-8` set (for example `PYTHONIOENCODING=utf-8 python scripts/guard_changes.py --full`): on a cp1252 console it fails when printing the "❯" character. The script is protected, so the fix is raised with the maintainers instead of edited here.
+
+### The guard run with no `--base` or `--staged` ignores untracked files
+
+- **Symptom:** `python scripts/guard_changes.py --full` passes locally, then the Change Guard fails in CI on something in a new file (for example a skip marker in a new test file).
+- **Cause:** with neither flag the guard reads `git diff --cached` and `git diff`; neither lists untracked files, so a new file is not scanned until it is staged. CI runs `--base` and reads the committed files.
+- **Workaround:** run `git status --porcelain` and stage every file that belongs to the change. Then run `guard_changes.py --full --staged`. After committing, and before pushing, run `guard_changes.py --full --base HEAD~1`, which is what CI runs.
