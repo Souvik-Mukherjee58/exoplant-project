@@ -1,0 +1,50 @@
+name: Compile Python lock files
+
+# Manual only. Generates backend/requirements.txt and backend/requirements-dev.txt (with hashes) from the .in files on
+# Linux and Python 3.11, the platform of CI and of the Docker image, and uploads them as a run artifact. It commits and
+# pushes nothing: download the artifact (`gh run download <run-id>`), review the diff and commit it. See CONTRIBUTING.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile lock files (Linux, Python 3.11)
+    runs-on: ubuntu-latest
+    container: python:3.11.11-slim # the tag the backend Dockerfile builds on
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pip-tools
+        run: |
+          python --version
+          python -m pip --version
+          pip install --no-cache-dir pip-tools==7.7.0
+
+      - name: Record what makes the lock
+        run: |
+          python --version
+          pip-compile --version
+
+      - name: Compile requirements.txt, then requirements-dev.txt (constrained by it)
+        working-directory: backend
+        run: |
+          pip-compile --generate-hashes --strip-extras --allow-unsafe --no-emit-index-url --output-file requirements.txt requirements.in
+          pip-compile --generate-hashes --strip-extras --allow-unsafe --no-emit-index-url --output-file requirements-dev.txt requirements-dev.in
+
+      - name: Checksums of the result
+        working-directory: backend
+        run: sha256sum requirements.txt requirements-dev.txt
+
+      - name: Upload the lock files
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-lock-files
+          path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+          retention-days: 7
